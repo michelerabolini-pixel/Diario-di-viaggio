@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-    <title>Diario &amp; Mappa GPX</title>
+    <title>Diario &amp; Mappa GPX — Camper Multi-Giorno</title>
 
     <!-- Tailwind CSS via CDN -->
     <script src="https://cdn.tailwindcss.com"></script>
@@ -11,16 +11,13 @@
     <!-- Leaflet CSS via CDN -->
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
 
-    <!-- jsPDF via CDN per generazione PDF impaginato -->
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
-
     <!-- Font Inter -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 
     <style>
-        /* Impostazioni generali e tema scuro per viaggi in camper */
+        /* Stile base e tema scuro ad alta leggibilità */
         body {
             font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
             background-color: #090d16;
@@ -29,7 +26,7 @@
             overflow-x: hidden;
         }
 
-        /* Dimensioni mappa responsive */
+        /* Dimensionamento mappa responsiva */
         #map {
             height: 360px;
             width: 100%;
@@ -39,17 +36,17 @@
 
         @media (min-width: 768px) {
             #map {
-                height: 450px;
+                height: 460px;
             }
         }
 
-        /* Stile scuro per popup Leaflet */
+        /* Popup Leaflet in tema scuro */
         .leaflet-popup-content-wrapper,
         .leaflet-popup-tip {
             background-color: #0f172a;
             color: #f1f5f9;
             border: 1px solid #334155;
-            box-shadow: 0 12px 28px rgba(0, 0, 0, 0.55);
+            box-shadow: 0 12px 28px rgba(0, 0, 0, 0.6);
         }
 
         .leaflet-popup-content {
@@ -62,7 +59,7 @@
             color: #38bdf8;
         }
 
-        /* Marker circolari sulla mappa */
+        /* Marker circolari personalizzati */
         .custom-marker {
             display: flex;
             align-items: center;
@@ -72,7 +69,7 @@
             font-size: 11px;
             color: #090d16;
             border: 2px solid #ffffff;
-            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
         }
 
         .marker-stop {
@@ -99,13 +96,13 @@
             height: 24px;
         }
 
-        /* Evidenziazione drag & drop */
+        /* Evidenziazione area drag & drop */
         .dropzone-active {
             border-color: #38bdf8 !important;
-            background-color: rgba(56, 189, 248, 0.08) !important;
+            background-color: rgba(56, 189, 248, 0.1) !important;
         }
 
-        /* Canvas di fallback locale */
+        /* Canvas mappa locale di fallback */
         #fallback-canvas {
             width: 100%;
             height: 100%;
@@ -118,114 +115,111 @@
     <!-- Contenitore principale -->
     <div class="w-full max-w-6xl mx-auto px-4 py-5 space-y-5 flex-1">
 
-        <!-- Intestazione e caricamento file -->
-        <header id="drop-card" class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 bg-slate-900/85 border border-slate-800 rounded-3xl p-4 sm:p-5 transition">
-            <div class="space-y-1">
-                <div class="flex items-center gap-2.5">
-                    <span class="inline-block w-3 h-3 rounded-full bg-sky-400"></span>
-                    <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight text-white">
-                        Diario &amp; Mappa GPX
-                    </h1>
+        <!-- Intestazione, Titolo Viaggio e Caricamento Multiplo -->
+        <header id="drop-card" class="bg-slate-900/85 border border-slate-800 rounded-3xl p-4 sm:p-5 space-y-4 transition">
+            <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+                <div class="space-y-1">
+                    <div class="flex items-center gap-2.5">
+                        <span class="inline-block w-3 h-3 rounded-full bg-sky-400"></span>
+                        <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight text-white">
+                            Diario &amp; Mappa GPX
+                        </h1>
+                        <span class="text-[11px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-sky-500/15 text-sky-300 border border-sky-500/30">
+                            Multi-Giorno
+                        </span>
+                    </div>
+                    <p class="text-xs sm:text-sm text-slate-400">
+                        Carica una o più tracce (.gpx, .kml, .geojson, .json): divisione automatica per giorni, località risolte, soste, step km ed export PDF / Word.
+                    </p>
                 </div>
-                <p class="text-xs sm:text-sm text-slate-400">
-                    Analisi tracce GPX (OsmAnd), KML, GeoJSON e JSON su più giorni: soste prolungate, checkpoint chilometrici, località e diario esportabile.
-                </p>
-                <p class="text-[11px] text-slate-500">
-                    Trascina qui uno o più file (.gpx, .kml, .geojson, .json) oppure usa i pulsanti a lato.
-                </p>
-            </div>
 
-            <div class="flex flex-wrap items-center gap-2.5 shrink-0">
-                <label for="file-input" class="cursor-pointer py-2.5 px-4 rounded-xl bg-sky-500 hover:bg-sky-400 active:scale-[0.99] text-slate-950 font-bold text-xs sm:text-sm transition flex items-center gap-2 shadow-lg shadow-sky-500/20">
-                    <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
-                    </svg>
-                    Carica tracce
-                </label>
-                <input type="file" id="file-input" multiple accept=".gpx,.kml,.geojson,.json,application/gpx+xml,application/xml,text/xml,application/json" class="hidden">
-
-                <button id="btn-sample" type="button" class="py-2.5 px-4 rounded-xl bg-slate-800 hover:bg-slate-700 active:scale-[0.99] border border-slate-700 text-slate-100 font-semibold text-xs sm:text-sm transition">
-                    Carica esempio (2 gg)
-                </button>
-            </div>
-        </header>
-
-        <!-- Titolo viaggio, filtro giorno e risoluzione località -->
-        <section class="bg-slate-900/75 border border-slate-800 rounded-3xl p-4 sm:p-5 space-y-4">
-            <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-end">
-                <div class="lg:col-span-5">
-                    <label for="trip-title-input" class="block text-xs font-semibold text-slate-300 mb-1.5">
-                        Titolo viaggio
+                <div class="flex flex-wrap items-center gap-2.5 shrink-0">
+                    <label for="file-input" class="cursor-pointer py-2.5 px-4 rounded-xl bg-sky-500 hover:bg-sky-400 active:scale-[0.99] text-slate-950 font-bold text-xs sm:text-sm transition flex items-center gap-2 shadow-lg shadow-sky-500/20">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
+                        </svg>
+                        Carica tracce (1 o più)
                     </label>
-                    <input type="text" id="trip-title-input" placeholder="Es. Ponte dell'8 Dicembre in Camper" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950/90 border border-slate-700 text-white text-sm font-medium focus:outline-none focus:border-sky-400">
-                </div>
+                    <input type="file" id="file-input" multiple accept=".gpx,.kml,.geojson,.json,application/gpx+xml,application/xml,text/xml,application/json" class="hidden">
 
-                <div class="lg:col-span-4">
-                    <label for="day-filter-select" class="block text-xs font-semibold text-slate-300 mb-1.5">
-                        Filtro giorno (mappa, KPI e diario)
-                    </label>
-                    <select id="day-filter-select" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950/90 border border-slate-700 text-white text-sm font-medium focus:outline-none focus:border-sky-400">
-                        <option value="all">Tutti i giorni</option>
-                    </select>
-                </div>
+                    <button id="btn-sample" type="button" class="py-2.5 px-4 rounded-xl bg-slate-800 hover:bg-slate-700 active:scale-[0.99] border border-slate-700 text-slate-100 font-semibold text-xs sm:text-sm transition">
+                        Carica Esempio (2 giorni)
+                    </button>
 
-                <div class="lg:col-span-3 flex items-center gap-2">
-                    <button id="btn-resolve-places" type="button" class="w-full py-2.5 px-3.5 rounded-xl bg-indigo-500/20 hover:bg-indigo-500/30 border border-indigo-400/40 text-indigo-200 font-bold text-xs sm:text-sm transition flex items-center justify-center gap-2">
-                        <span>Risolvi località</span>
+                    <button id="btn-clear" type="button" class="hidden py-2.5 px-3.5 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/30 text-rose-300 font-semibold text-xs sm:text-sm transition">
+                        Svuota
                     </button>
                 </div>
             </div>
 
-            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pt-1 border-t border-slate-800/80">
+            <!-- Barra Titolo Viaggio e Filtro Giorno -->
+            <div class="grid grid-cols-1 md:grid-cols-12 gap-3 pt-2 border-t border-slate-800/80">
+                <div class="md:col-span-7">
+                    <label for="trip-title-input" class="block text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1">
+                        Titolo del Viaggio (incluso in PDF e Word)
+                    </label>
+                    <input type="text" id="trip-title-input" placeholder="Es. Ponte dell'8 Dicembre in Camper — Monferrato e Langhe" class="w-full px-3.5 py-2 rounded-xl bg-slate-950/90 border border-slate-700 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-sky-400">
+                </div>
+
+                <div class="md:col-span-5">
+                    <label for="day-filter-select" class="block text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1">
+                        Filtro Giorno Visualizzato
+                    </label>
+                    <select id="day-filter-select" class="w-full px-3.5 py-2 rounded-xl bg-slate-950/90 border border-slate-700 text-sm font-semibold text-slate-100 focus:outline-none focus:border-sky-400">
+                        <option value="all">Tutti i giorni</option>
+                    </select>
+                </div>
+            </div>
+        </header>
+
+        <!-- Parametri Motore di Analisi -->
+        <section class="bg-slate-900/75 border border-slate-800 rounded-3xl p-4 sm:p-5 space-y-4">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                 <h2 class="text-xs font-bold uppercase tracking-wider text-slate-400">
-                    Parametri Analisi (ricalcolo immediato)
+                    Parametri Motore di Analisi
                 </h2>
-                <span id="track-name-badge" class="text-xs font-mono text-sky-300 bg-sky-500/10 border border-sky-500/30 px-3 py-1 rounded-full self-start sm:self-auto">
-                    Nessuna traccia caricata
-                </span>
+                <div class="flex flex-wrap items-center gap-2">
+                    <span id="geocode-status-badge" class="hidden text-xs font-semibold text-amber-300 bg-amber-500/10 border border-amber-500/30 px-3 py-1 rounded-full">
+                        Ricerca località...
+                    </span>
+                    <span id="track-name-badge" class="text-xs font-mono text-sky-300 bg-sky-500/10 border border-sky-500/30 px-3 py-1 rounded-full">
+                        Nessuna traccia caricata
+                    </span>
+                </div>
             </div>
 
-            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
-                <!-- Soglia sosta minima in minuti -->
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+                <!-- Durata minima sosta -->
                 <div class="bg-slate-950/85 border border-slate-800 rounded-2xl p-3.5">
                     <label for="param-stop-min" class="block text-xs font-semibold text-slate-300 mb-1.5">
-                        Soglia sosta minima (min)
+                        Durata minima sosta (min)
                     </label>
                     <input type="number" id="param-stop-min" value="4" min="0.5" max="240" step="0.5" class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white font-mono text-sm focus:outline-none focus:border-sky-400">
-                    <span class="text-[11px] text-slate-500 mt-1.5 block">Default: 4 min (ignora soste brevi)</span>
+                    <span class="text-[11px] text-slate-500 mt-1.5 block">Default: 4 minuti (esclude semafori/traffico)</span>
                 </div>
 
-                <!-- Raggio / tolleranza sosta in metri -->
+                <!-- Raggio massimo sosta -->
                 <div class="bg-slate-950/85 border border-slate-800 rounded-2xl p-3.5">
                     <label for="param-stop-radius" class="block text-xs font-semibold text-slate-300 mb-1.5">
-                        Raggio tolleranza sosta (m)
+                        Raggio massimo sosta (m)
                     </label>
-                    <input type="number" id="param-stop-radius" value="20" min="3" max="200" step="1" class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white font-mono text-sm focus:outline-none focus:border-sky-400">
-                    <span class="text-[11px] text-slate-500 mt-1.5 block">Default: 20 m intorno al punto di sosta</span>
+                    <input type="number" id="param-stop-radius" value="40" min="5" max="250" step="1" class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white font-mono text-sm focus:outline-none focus:border-sky-400">
+                    <span class="text-[11px] text-slate-500 mt-1.5 block">Default: 40 m (assorbe oscillazioni GPS da fermo)</span>
                 </div>
 
-                <!-- Filtro anti-jitter minimo in metri -->
-                <div class="bg-slate-950/85 border border-slate-800 rounded-2xl p-3.5">
-                    <label for="param-jitter-min" class="block text-xs font-semibold text-slate-300 mb-1.5">
-                        Filtro anti-jitter minimo (m)
-                    </label>
-                    <input type="number" id="param-jitter-min" value="5" min="0" max="100" step="1" class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white font-mono text-sm focus:outline-none focus:border-sky-400">
-                    <span class="text-[11px] text-slate-500 mt-1.5 block">Default: 5 m per smorzare il ballo GPS</span>
-                </div>
-
-                <!-- Intervallo step chilometrici in km -->
+                <!-- Passo step chilometrico -->
                 <div class="bg-slate-950/85 border border-slate-800 rounded-2xl p-3.5">
                     <label for="param-step-km" class="block text-xs font-semibold text-slate-300 mb-1.5">
-                        Intervallo step km (km)
+                        Passo step chilometrico (km)
                     </label>
                     <input type="number" id="param-step-km" value="20" min="1" max="500" step="1" class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white font-mono text-sm focus:outline-none focus:border-sky-400">
-                    <span class="text-[11px] text-slate-500 mt-1.5 block">Default: 20 km con interpolazione</span>
+                    <span class="text-[11px] text-slate-500 mt-1.5 block">Default: 20 km con interpolazione su traccia</span>
                 </div>
             </div>
 
             <div class="flex flex-wrap items-center justify-between gap-3 pt-1">
                 <p id="analysis-info" class="text-xs text-slate-400">
-                    Carica una traccia oppure premi "Carica esempio" per avviare l'analisi.
+                    Trascina qui uno o più file GPX oppure premi "Carica Esempio (2 giorni)".
                 </p>
                 <button id="btn-reanalyze" type="button" class="py-2 px-4 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold text-sky-300 transition">
                     Ricalcola ora
@@ -253,15 +247,15 @@
             </div>
         </section>
 
-        <!-- Mappa Interattiva + Diario Eventi -->
+        <!-- Mappa Interattiva + Diario Eventi & Esportazione -->
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
 
-            <!-- Mappa Leaflet -->
+            <!-- Sezione Mappa -->
             <section class="lg:col-span-7 bg-slate-900/75 border border-slate-800 rounded-3xl overflow-hidden">
                 <div class="px-4 py-3 border-b border-slate-800 flex flex-wrap items-center justify-between gap-2">
-                    <div class="flex items-center gap-3 text-xs font-semibold flex-wrap">
+                    <div class="flex items-center gap-3 text-xs font-semibold">
                         <span class="flex items-center gap-1.5 text-amber-300">
-                            <span class="w-2.5 h-2.5 rounded-full bg-amber-400 inline-block"></span> Soste
+                            <span class="w-2.5 h-2.5 rounded-full bg-amber-400 inline-block"></span> Soste (S)
                         </span>
                         <span class="flex items-center gap-1.5 text-sky-300">
                             <span class="w-2.5 h-2.5 rounded-full bg-sky-400 inline-block"></span> Step km
@@ -277,7 +271,7 @@
                             <option value="esriStreet">Esri Street</option>
                             <option value="openTopo">OpenTopoMap</option>
                             <option value="osm">OSM</option>
-                            <option value="localCanvas">Mappa locale senza tile</option>
+                            <option value="localCanvas">Mappa locale (no tile)</option>
                         </select>
 
                         <button id="btn-fit-map" type="button" class="text-xs font-semibold text-slate-300 hover:text-white px-2.5 py-1 rounded-lg bg-slate-800 border border-slate-700 transition">
@@ -289,93 +283,89 @@
                 <div class="relative">
                     <div id="map"></div>
 
-                    <!-- Fallback locale disegnato su canvas se le tessere non caricano o viene scelta la modalità locale -->
+                    <!-- Fallback grafico HTML5 Canvas se nessuna tessera esterna viene caricata o se scelto dall'utente -->
                     <div id="map-fallback" class="hidden absolute inset-0 z-20 bg-slate-950/95 flex flex-col justify-between p-3 sm:p-4">
                         <div class="flex flex-wrap items-center justify-between gap-2 bg-slate-900/90 border border-slate-800 rounded-xl px-3 py-2 text-[11px]">
-                            <span class="text-amber-300 font-semibold">
-                                Mappa locale senza tile
+                            <span id="fallback-mode-label" class="text-amber-300 font-semibold">
+                                Mappa grafica locale attiva (percorso, soste e step km)
                             </span>
                             <button id="btn-retry-tiles" type="button" class="px-2.5 py-1 rounded-lg bg-sky-500/20 hover:bg-sky-500/30 text-sky-300 border border-sky-500/40 font-semibold transition">
-                                Riprova tessere
+                                Torna a tessere online
                             </button>
                         </div>
 
-                        <div class="relative flex-1 my-2 rounded-2xl border border-slate-800 bg-slate-900/60 overflow-hidden min-h-[220px]">
+                        <div class="relative flex-1 my-2 rounded-2xl border border-slate-800 bg-slate-900/60 overflow-hidden min-h-[240px]">
                             <canvas id="fallback-canvas"></canvas>
                         </div>
 
                         <div id="fallback-summary" class="text-[11px] font-mono text-sky-300 bg-slate-900/90 border border-slate-800 rounded-xl px-3 py-2 truncate">
-                            Nessun dato caricato
+                            Nessuna traccia caricata
                         </div>
                     </div>
                 </div>
             </section>
 
-            <!-- Diario Eventi -->
+            <!-- Sezione Diario Eventi & Pulsanti Export -->
             <section class="lg:col-span-5 bg-slate-900/75 border border-slate-800 rounded-3xl p-4 sm:p-5 space-y-4">
-                <div class="flex flex-col gap-2.5">
-                    <div class="flex flex-wrap items-center justify-between gap-2">
-                        <div>
-                            <h2 class="text-sm font-bold text-white">Diario Eventi</h2>
-                            <p class="text-[11px] text-slate-400">Clicca una riga per centrare la mappa e aprire il popup</p>
-                        </div>
+                <div class="space-y-2.5">
+                    <div>
+                        <h2 class="text-sm font-bold text-white">Diario Eventi</h2>
+                        <p class="text-[11px] text-slate-400">Clicca una riga per centrare la mappa e aprire il popup</p>
+                    </div>
 
-                        <div class="flex flex-wrap items-center gap-1.5">
-                            <button id="btn-export-pdf" type="button" disabled class="disabled:opacity-40 disabled:cursor-not-allowed py-2 px-3 rounded-xl bg-rose-500/20 hover:bg-rose-500/30 border border-rose-500/40 text-xs font-bold text-rose-200 transition">
-                                Esporta Diario PDF
-                            </button>
-                            <button id="btn-export-doc" type="button" disabled class="disabled:opacity-40 disabled:cursor-not-allowed py-2 px-3 rounded-xl bg-indigo-500/20 hover:bg-indigo-500/30 border border-indigo-500/40 text-xs font-bold text-indigo-200 transition">
-                                Esporta Diario Word (.doc)
-                            </button>
-                            <button id="btn-export-csv" type="button" disabled class="disabled:opacity-40 disabled:cursor-not-allowed py-2 px-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold text-emerald-300 transition">
-                                CSV
-                            </button>
-                            <button id="btn-export-json" type="button" disabled class="disabled:opacity-40 disabled:cursor-not-allowed py-2 px-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold text-sky-300 transition">
-                                JSON
-                            </button>
-                        </div>
+                    <!-- Pulsanti Esportazione -->
+                    <div class="flex flex-wrap items-center gap-2">
+                        <button id="btn-export-pdf" type="button" disabled class="disabled:opacity-40 disabled:cursor-not-allowed py-2 px-3 rounded-xl bg-rose-500/20 hover:bg-rose-500/30 border border-rose-500/40 text-xs font-bold text-rose-200 transition">
+                            Esporta Diario PDF
+                        </button>
+                        <button id="btn-export-doc" type="button" disabled class="disabled:opacity-40 disabled:cursor-not-allowed py-2 px-3 rounded-xl bg-indigo-500/20 hover:bg-indigo-500/30 border border-indigo-500/40 text-xs font-bold text-indigo-200 transition">
+                            Esporta Diario Word (.doc)
+                        </button>
+                        <button id="btn-export-csv" type="button" disabled class="disabled:opacity-40 disabled:cursor-not-allowed py-2 px-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold text-emerald-300 transition">
+                            CSV
+                        </button>
+                        <button id="btn-export-json" type="button" disabled class="disabled:opacity-40 disabled:cursor-not-allowed py-2 px-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold text-sky-300 transition">
+                            JSON
+                        </button>
                     </div>
                 </div>
 
-                <!-- Filtri eventi -->
+                <!-- Filtri tipo evento -->
                 <div class="flex items-center gap-1.5 bg-slate-950/80 p-1 rounded-xl border border-slate-800 text-xs font-semibold">
                     <button type="button" data-filter="all" class="filter-btn flex-1 py-1.5 rounded-lg bg-slate-800 text-white transition">Tutti</button>
                     <button type="button" data-filter="stop" class="filter-btn flex-1 py-1.5 rounded-lg text-slate-400 hover:text-white transition">Soste</button>
                     <button type="button" data-filter="km" class="filter-btn flex-1 py-1.5 rounded-lg text-slate-400 hover:text-white transition">Step km</button>
                 </div>
 
-                <!-- Lista eventi -->
-                <div id="events-container" class="max-h-[370px] overflow-y-auto space-y-2 pr-1">
+                <!-- Elenco eventi -->
+                <div id="events-container" class="max-h-[380px] overflow-y-auto space-y-2 pr-1">
                     <div class="text-center py-10 text-xs text-slate-500">
-                        Nessun evento disponibile. Carica una o più tracce oppure premi "Carica esempio (2 gg)".
+                        Nessun evento disponibile. Carica una o più tracce oppure premi "Carica Esempio (2 giorni)".
                     </div>
                 </div>
             </section>
         </div>
 
-        <!-- Note del giorno editabili (per ciascun giorno rilevato) -->
-        <section id="daily-notes-section" class="bg-slate-900/75 border border-slate-800 rounded-3xl p-4 sm:p-5 space-y-4">
-            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+        <!-- Sezione Riepilogo e Note del Giorno -->
+        <section id="days-section" class="hidden bg-slate-900/75 border border-slate-800 rounded-3xl p-4 sm:p-5 space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
                 <div>
-                    <h2 class="text-sm font-bold text-white">Note del giorno</h2>
+                    <h2 class="text-sm font-bold text-white">Riepilogo e Note del Giorno</h2>
                     <p class="text-[11px] text-slate-400">
-                        Aggiungi appunti personali, aree sosta o ricordi per ciascuna giornata: verranno inclusi nell'esportazione PDF e Word (.doc).
+                        Ogni giornata viene riconosciuta automaticamente dalla data GPS. Le note vengono salvate nel browser e incluse in PDF e Word.
                     </p>
                 </div>
-                <span id="days-count-badge" class="text-xs font-mono text-slate-400 bg-slate-950/80 border border-slate-800 px-3 py-1 rounded-full self-start sm:self-auto">
+                <span id="days-count-badge" class="text-xs font-mono font-bold text-sky-300 bg-sky-500/10 border border-sky-500/30 px-3 py-1 rounded-full">
                     0 giorni
                 </span>
             </div>
 
-            <div id="daily-notes-container" class="grid grid-cols-1 md:grid-cols-2 gap-3.5">
-                <div class="col-span-full text-center py-6 text-xs text-slate-500 bg-slate-950/50 rounded-2xl border border-slate-800/70">
-                    Carica una traccia per generare automaticamente le schede note di ogni giorno.
-                </div>
-            </div>
+            <div id="days-container" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
         </section>
+
     </div>
 
-    <!-- Avviso toast -->
+    <!-- Toast di notifica -->
     <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-opacity duration-300 px-4 py-2.5 rounded-full bg-slate-800 border border-slate-600 text-xs font-semibold text-white shadow-2xl">
         Messaggio
     </div>
@@ -383,33 +373,30 @@
     <!-- Leaflet JS via CDN -->
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
 
-    <script>
-        // Palette distinta per ciascun giorno sulla mappa
-        const DAY_COLORS = ['#38bdf8', '#a855f7', '#10b981', '#f97316', '#ec4899', '#eab308', '#14b8a6'];
+    <!-- jsPDF via CDN per generazione PDF diretta -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js" crossorigin=""></script>
 
-        // Stato applicativo principale
-        const state = {
-            tripTitle: '',
-            trackName: '',
-            rawPoints: [],
-            points: [],
-            events: [],
-            days: [], // [{ dayKey, label, color, points, events, distanceKm, durationSec, stopCount, stopDurationSec, startPlace, endPlace, note }]
-            dailyNotes: {}, // mappa dayKey -> testo nota
-            selectedDay: 'all',
-            totalDistanceKm: 0,
-            totalDurationSec: 0,
-            activeFilter: 'all',
-            isResolvingPlaces: false
+    <script>
+        /**
+         * Configurazione e costanti principali
+         */
+        const STORAGE_KEYS = {
+            tripTitle: 'camper_gpx_trip_title_v2',
+            dayNotes: 'camper_gpx_day_notes_v2',
+            geoCache: 'camper_gpx_geo_cache_v2'
         };
 
-        // Cache locale per reverse geocoding Nominatim
-        const placeCache = new Map();
+        const DAY_COLORS = [
+            '#38bdf8', // Sky
+            '#a78bfa', // Violet
+            '#34d399', // Emerald
+            '#fb923c', // Orange
+            '#f472b6', // Pink
+            '#facc15', // Yellow
+            '#2dd4bf', // Teal
+            '#60a5fa'  // Blue
+        ];
 
-        // Limite anti-balzo per velocità irrealistiche (180 km/h = 50 m/s)
-        const MAX_PLAUSIBLE_SPEED_MPS = 50;
-
-        // Provider di tessere cartografiche
         const TILE_PROVIDERS = {
             esriStreet: {
                 label: 'Esri Street',
@@ -438,71 +425,113 @@
             }
         };
 
-        const TILE_CHAIN = ['esriStreet', 'openTopo', 'osm'];
+        const FALLBACK_CHAIN = ['esriStreet', 'openTopo', 'osm'];
+        const MAX_PLAUSIBLE_SPEED_MPS = 55; // ~198 km/h filtro anti-balzo GPS
 
-        // Riferimenti DOM
+        /**
+         * Stato globale dell'applicazione
+         */
+        const state = {
+            sourceNames: [],
+            rawPoints: [],
+            days: [],           // [{ dayKey, dayIndex, label, color, points, events, distanceKm, durationSec, stopCount, stopTimeSec, startPt, endPt }]
+            events: [],         // Tutti gli eventi ordinati cronologicamente
+            totalDistanceKm: 0,
+            totalDurationSec: 0,
+            selectedDayKey: 'all',
+            activeFilter: 'all',
+            dayNotes: loadJsonStorage(STORAGE_KEYS.dayNotes, {}),
+            geoCache: loadJsonStorage(STORAGE_KEYS.geoCache, {})
+        };
+
+        // Riferimenti UI
         const ui = {
             dropCard: document.getElementById('drop-card'),
             fileInput: document.getElementById('file-input'),
             btnSample: document.getElementById('btn-sample'),
-            btnReanalyze: document.getElementById('btn-reanalyze'),
-            btnResolvePlaces: document.getElementById('btn-resolve-places'),
+            btnClear: document.getElementById('btn-clear'),
             tripTitleInput: document.getElementById('trip-title-input'),
             dayFilterSelect: document.getElementById('day-filter-select'),
-            mapStyleSelect: document.getElementById('map-style-select'),
-            btnFitMap: document.getElementById('btn-fit-map'),
-            btnRetryTiles: document.getElementById('btn-retry-tiles'),
-            btnExportPdf: document.getElementById('btn-export-pdf'),
-            btnExportDoc: document.getElementById('btn-export-doc'),
-            btnExportCsv: document.getElementById('btn-export-csv'),
-            btnExportJson: document.getElementById('btn-export-json'),
+            geocodeStatusBadge: document.getElementById('geocode-status-badge'),
             trackNameBadge: document.getElementById('track-name-badge'),
-            analysisInfo: document.getElementById('analysis-info'),
             paramStopMin: document.getElementById('param-stop-min'),
             paramStopRadius: document.getElementById('param-stop-radius'),
-            paramJitterMin: document.getElementById('param-jitter-min'),
             paramStepKm: document.getElementById('param-step-km'),
+            analysisInfo: document.getElementById('analysis-info'),
+            btnReanalyze: document.getElementById('btn-reanalyze'),
             kpiDistance: document.getElementById('kpi-distance'),
             kpiTotalTime: document.getElementById('kpi-total-time'),
             kpiStops: document.getElementById('kpi-stops'),
             kpiStopTime: document.getElementById('kpi-stop-time'),
-            eventsContainer: document.getElementById('events-container'),
-            daysCountBadge: document.getElementById('days-count-badge'),
-            dailyNotesContainer: document.getElementById('daily-notes-container'),
+            mapStyleSelect: document.getElementById('map-style-select'),
+            btnFitMap: document.getElementById('btn-fit-map'),
             mapFallback: document.getElementById('map-fallback'),
+            fallbackModeLabel: document.getElementById('fallback-mode-label'),
+            btnRetryTiles: document.getElementById('btn-retry-tiles'),
             fallbackCanvas: document.getElementById('fallback-canvas'),
             fallbackSummary: document.getElementById('fallback-summary'),
-            toast: document.getElementById('toast'),
-            filterButtons: document.querySelectorAll('.filter-btn')
+            btnExportPdf: document.getElementById('btn-export-pdf'),
+            btnExportDoc: document.getElementById('btn-export-doc'),
+            btnExportCsv: document.getElementById('btn-export-csv'),
+            btnExportJson: document.getElementById('btn-export-json'),
+            filterButtons: document.querySelectorAll('.filter-btn'),
+            eventsContainer: document.getElementById('events-container'),
+            daysSection: document.getElementById('days-section'),
+            daysCountBadge: document.getElementById('days-count-badge'),
+            daysContainer: document.getElementById('days-container'),
+            toast: document.getElementById('toast')
         };
 
+        // Variabili mappa Leaflet
         let map = null;
         let currentTileLayer = null;
         let currentProviderKey = 'esriStreet';
-        let routeLayers = [];
-        let markersLayer = null;
+        let tracksLayerGroup = null;
+        let markersLayerGroup = null;
         let tileSuccesses = 0;
         let tileErrors = 0;
         let fallbackCheckTimer = null;
         let toastTimer = null;
 
         /**
-         * Mostra un avviso temporaneo in basso
+         * Utility storage sicure
          */
-        function showToast(message) {
+        function loadJsonStorage(key, fallback) {
+            try {
+                const raw = localStorage.getItem(key);
+                if (!raw) return fallback;
+                const parsed = JSON.parse(raw);
+                return (parsed && typeof parsed === 'object') ? parsed : fallback;
+            } catch (_) {
+                return fallback;
+            }
+        }
+
+        function saveJsonStorage(key, value) {
+            try {
+                localStorage.setItem(key, JSON.stringify(value));
+            } catch (_) {
+                // Ignora eventuali limiti quota
+            }
+        }
+
+        /**
+         * Toast non invasivo
+         */
+        function showToast(msg) {
             if (!ui.toast) return;
-            ui.toast.textContent = message;
+            ui.toast.textContent = msg;
             ui.toast.classList.remove('opacity-0');
             ui.toast.classList.add('opacity-100');
             if (toastTimer) clearTimeout(toastTimer);
             toastTimer = setTimeout(() => {
                 ui.toast.classList.remove('opacity-100');
                 ui.toast.classList.add('opacity-0');
-            }, 2400);
+            }, 2600);
         }
 
         /**
-         * Calcola la distanza in metri tra due coordinate tramite formula di Haversine
+         * Funzioni matematiche e di formattazione
          */
         function haversineMeters(lat1, lon1, lat2, lon2) {
             const R = 6371000;
@@ -517,16 +546,13 @@
             return R * c;
         }
 
-        /**
-         * Interpola posizione e timestamp lungo un segmento tra p1 e p2 (frazione in [0, 1])
-         */
         function interpolateSegment(p1, p2, frac) {
-            const clamped = Math.max(0, Math.min(1, frac));
-            const lat = p1.lat + (p2.lat - p1.lat) * clamped;
-            const lon = p1.lon + (p2.lon - p1.lon) * clamped;
+            const f = Math.max(0, Math.min(1, frac));
+            const lat = p1.lat + (p2.lat - p1.lat) * f;
+            const lon = p1.lon + (p2.lon - p1.lon) * f;
             let timeMs = null;
             if (typeof p1.timeMs === 'number' && typeof p2.timeMs === 'number') {
-                timeMs = Math.round(p1.timeMs + (p2.timeMs - p1.timeMs) * clamped);
+                timeMs = Math.round(p1.timeMs + (p2.timeMs - p1.timeMs) * f);
             } else if (typeof p1.timeMs === 'number') {
                 timeMs = p1.timeMs;
             } else if (typeof p2.timeMs === 'number') {
@@ -535,14 +561,49 @@
             return { lat, lon, timeMs };
         }
 
-        /**
-         * Formattazione data/ora, sola ora e durata
-         */
+        function getDayKeyFromMs(ms) {
+            if (typeof ms !== 'number' || Number.isNaN(ms)) return 'no-date';
+            const d = new Date(ms);
+            const yyyy = d.getFullYear();
+            const mm = String(d.getMonth() + 1).padStart(2, '0');
+            const dd = String(d.getDate()).padStart(2, '0');
+            return `${yyyy}-${mm}-${dd}`;
+        }
+
+        function formatDayHeader(dayKey, dayIndex) {
+            if (dayKey === 'no-date') {
+                return `Giorno ${dayIndex} — Traccia senza timestamp`;
+            }
+            const [y, m, d] = dayKey.split('-').map(Number);
+            const dt = new Date(y, m - 1, d, 12, 0, 0);
+            const formatted = dt.toLocaleDateString('it-IT', {
+                weekday: 'long',
+                day: 'numeric',
+                month: 'long',
+                year: 'numeric'
+            });
+            const capitalized = formatted.charAt(0).toUpperCase() + formatted.slice(1);
+            return `Giorno ${dayIndex} — ${capitalized}`;
+        }
+
         function formatDateTime(ms) {
-            if (typeof ms !== 'number' || Number.isNaN(ms)) return 'N/D';
-            return new Date(ms).toLocaleString('it-IT', {
+            if (typeof ms !== 'number' || Number.isNaN(ms)) return 'Orario n/d';
+            const d = new Date(ms);
+            const day = String(d.getDate()).padStart(2, '0');
+            const month = String(d.getMonth() + 1).padStart(2, '0');
+            const hours = String(d.getHours()).padStart(2, '0');
+            const mins = String(d.getMinutes()).padStart(2, '0');
+            const secs = String(d.getSeconds()).padStart(2, '0');
+            return `${day}/${month}, ${hours}:${mins}:${secs}`;
+        }
+
+        function formatFullDateTime(ms) {
+            if (typeof ms !== 'number' || Number.isNaN(ms)) return 'Data/ora n/d';
+            const d = new Date(ms);
+            return d.toLocaleString('it-IT', {
                 day: '2-digit',
                 month: '2-digit',
+                year: 'numeric',
                 hour: '2-digit',
                 minute: '2-digit',
                 second: '2-digit'
@@ -550,184 +611,292 @@
         }
 
         function formatTimeOnly(ms) {
-            if (typeof ms !== 'number' || Number.isNaN(ms)) return 'N/D';
-            return new Date(ms).toLocaleTimeString('it-IT', {
-                hour: '2-digit',
-                minute: '2-digit',
-                second: '2-digit'
-            });
+            if (typeof ms !== 'number' || Number.isNaN(ms)) return '--:--:--';
+            const d = new Date(ms);
+            const hours = String(d.getHours()).padStart(2, '0');
+            const mins = String(d.getMinutes()).padStart(2, '0');
+            const secs = String(d.getSeconds()).padStart(2, '0');
+            return `${hours}:${mins}:${secs}`;
         }
 
-        function formatDuration(sec) {
-            const total = Math.max(0, Math.round(sec || 0));
-            const h = Math.floor(total / 3600);
-            const m = Math.floor((total % 3600) / 60);
-            const s = total % 60;
+        function formatDuration(totalSeconds) {
+            const sec = Math.max(0, Math.round(totalSeconds || 0));
+            if (sec === 0) return '0m';
+            const h = Math.floor(sec / 3600);
+            const m = Math.floor((sec % 3600) / 60);
+            const s = sec % 60;
             if (h > 0) return `${h}h ${String(m).padStart(2, '0')}m`;
             if (m > 0) return `${m}m ${String(s).padStart(2, '0')}s`;
             return `${s}s`;
         }
 
-        /**
-         * Chiave giorno solare locale (YYYY-MM-DD) o 'senza-data' se timestamp assente
-         */
-        function getDayKey(ms) {
-            if (typeof ms !== 'number' || Number.isNaN(ms)) return 'senza-data';
-            const d = new Date(ms);
-            const y = d.getFullYear();
-            const m = String(d.getMonth() + 1).padStart(2, '0');
-            const day = String(d.getDate()).padStart(2, '0');
-            return `${y}-${m}-${day}`;
-        }
-
-        function formatDayLabel(dayKey, index = 0) {
-            if (dayKey === 'senza-data') return `Giorno ${index + 1} (Senza data)`;
-            const parts = dayKey.split('-');
-            if (parts.length !== 3) return `Giorno ${index + 1} · ${dayKey}`;
-            const d = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
-            const formatted = d.toLocaleDateString('it-IT', {
-                weekday: 'long',
-                day: '2-digit',
-                month: 'long',
-                year: 'numeric'
-            });
-            const cap = formatted.charAt(0).toUpperCase() + formatted.slice(1);
-            return `Giorno ${index + 1} · ${cap}`;
-        }
-
-        function formatCoordFallback(lat, lon) {
+        function formatCoords(lat, lon) {
             return `${Number(lat).toFixed(4)}, ${Number(lon).toFixed(4)}`;
         }
 
-        function getPlaceLabel(lat, lon, existingPlace = '') {
-            if (existingPlace && existingPlace.trim()) return existingPlace.trim();
-            const cacheKey = `${Number(lat).toFixed(3)},${Number(lon).toFixed(3)}`;
-            if (placeCache.has(cacheKey)) return placeCache.get(cacheKey);
-            return formatCoordFallback(lat, lon);
+        function escapeHtml(str) {
+            return String(str || '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;');
         }
 
         /**
-         * Reverse geocoding via OpenStreetMap Nominatim con fallback alle coordinate
+         * =========================================================================
+         * MOTORE REVERSE GEOCODING SEQUENZIALE CON CACHE E DOPPIO PROVIDER
+         * =========================================================================
+         * 1. Chiave arrotondata a 3 decimali (~110 m) salvata in localStorage.
+         * 2. Coda sequenziale (1 richiesta ogni 1,1 secondi) per evitare rate-limit.
+         * 3. Provider primario BigDataCloud (veloce, CORS-friendly, no API key),
+         *    fallback automatico a Nominatim OpenStreetMap.
          */
-        async function resolvePlaceName(lat, lon) {
-            const cacheKey = `${Number(lat).toFixed(3)},${Number(lon).toFixed(3)}`;
-            if (placeCache.has(cacheKey)) {
-                return placeCache.get(cacheKey);
-            }
+        const geoQueue = [];
+        const geoPendingKeys = new Set();
+        let geoWorkerRunning = false;
 
-            const fallback = formatCoordFallback(lat, lon);
-            try {
-                const controller = new AbortController();
-                const timeoutId = setTimeout(() => controller.abort(), 5000);
-                const url = `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${encodeURIComponent(lat)}&lon=${encodeURIComponent(lon)}&zoom=12&addressdetails=1`;
-                const res = await fetch(url, {
-                    signal: controller.signal,
-                    headers: { 'Accept-Language': 'it' }
-                });
-                clearTimeout(timeoutId);
-
-                if (!res.ok) {
-                    return fallback;
-                }
-
-                const data = await res.json();
-                const addr = data && data.address ? data.address : {};
-                const locality =
-                    addr.city ||
-                    addr.town ||
-                    addr.village ||
-                    addr.municipality ||
-                    addr.hamlet ||
-                    addr.suburb ||
-                    '';
-                const region = addr.county || addr.state || '';
-                const label = locality
-                    ? (region && region !== locality ? `${locality} (${region})` : locality)
-                    : (data.display_name ? data.display_name.split(',').slice(0, 2).join(',').trim() : fallback);
-
-                placeCache.set(cacheKey, label);
-                return label;
-            } catch (_) {
-                return fallback;
-            }
+        function getGeoCacheKey(lat, lon) {
+            return `${Number(lat).toFixed(3)},${Number(lon).toFixed(3)}`;
         }
 
-        /**
-         * Risolve i nomi delle località per partenze, arrivi e soste dei giorni visibili
-         */
-        async function resolveAllPlaces() {
-            if (!state.points.length) {
-                showToast('Carica prima una traccia');
+        function getLocationDisplay(lat, lon) {
+            const key = getGeoCacheKey(lat, lon);
+            const cached = state.geoCache[key];
+            if (cached && cached.status === 'ok' && cached.name) {
+                return {
+                    text: cached.name,
+                    status: 'ok'
+                };
+            }
+            if (geoPendingKeys.has(key)) {
+                return {
+                    text: `Ricerca località... (${formatCoords(lat, lon)})`,
+                    status: 'loading'
+                };
+            }
+            return {
+                text: formatCoords(lat, lon),
+                status: 'fallback'
+            };
+        }
+
+        function enqueueGeocode(lat, lon) {
+            if (typeof lat !== 'number' || typeof lon !== 'number' || Number.isNaN(lat) || Number.isNaN(lon)) {
                 return;
             }
-            if (state.isResolvingPlaces) return;
+            const key = getGeoCacheKey(lat, lon);
+            const cached = state.geoCache[key];
+            if (cached && cached.status === 'ok' && cached.name) {
+                return;
+            }
+            if (geoPendingKeys.has(key)) {
+                return;
+            }
+            geoPendingKeys.add(key);
+            geoQueue.push({ key, lat, lon });
+            updateGeocodeBadge();
+            processGeoQueue();
+        }
 
-            state.isResolvingPlaces = true;
-            ui.btnResolvePlaces.disabled = true;
-            ui.btnResolvePlaces.textContent = 'Ricerca località...';
-
-            try {
-                const targets = [];
-
-                state.days.forEach(day => {
-                    if (day.points.length > 0) {
-                        const first = day.points[0];
-                        const last = day.points[day.points.length - 1];
-                        targets.push({ lat: first.lat, lon: first.lon, apply: name => { day.startPlace = name; } });
-                        targets.push({ lat: last.lat, lon: last.lon, apply: name => { day.endPlace = name; } });
-                    }
-                    day.events.forEach(ev => {
-                        if (ev.type === 'stop') {
-                            targets.push({ lat: ev.lat, lon: ev.lon, apply: name => { ev.place = name; } });
-                        }
-                    });
-                });
-
-                let resolvedCount = 0;
-                for (let i = 0; i < targets.length; i++) {
-                    const t = targets[i];
-                    const key = `${Number(t.lat).toFixed(3)},${Number(t.lon).toFixed(3)}`;
-                    const alreadyCached = placeCache.has(key);
-                    const name = await resolvePlaceName(t.lat, t.lon);
-                    t.apply(name);
-                    if (!alreadyCached && name !== formatCoordFallback(t.lat, t.lon)) {
-                        resolvedCount += 1;
-                    }
-                    // Rispetta il limite cortese di Nominatim quando si effettuano nuove richieste di rete
-                    if (!alreadyCached && i < targets.length - 1) {
-                        await new Promise(r => setTimeout(r, 950));
-                    }
-                }
-
-                updateUI();
-                renderMap();
-                showToast(resolvedCount > 0 ? `Aggiornate ${resolvedCount} località` : 'Località verificate (coordinate usate dove non disponibili)');
-            } finally {
-                state.isResolvingPlaces = false;
-                ui.btnResolvePlaces.disabled = false;
-                ui.btnResolvePlaces.textContent = 'Risolvi località';
+        function updateGeocodeBadge() {
+            const remaining = geoPendingKeys.size;
+            if (remaining > 0) {
+                ui.geocodeStatusBadge.textContent = `Ricerca località... (${remaining} in coda)`;
+                ui.geocodeStatusBadge.classList.remove('hidden');
+            } else {
+                ui.geocodeStatusBadge.classList.add('hidden');
             }
         }
 
+        async function fetchBigDataCloud(lat, lon) {
+            const controller = new AbortController();
+            const timer = setTimeout(() => controller.abort(), 6500);
+            try {
+                const url = `https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${encodeURIComponent(lat)}&longitude=${encodeURIComponent(lon)}&localityLanguage=it`;
+                const res = await fetch(url, { signal: controller.signal });
+                if (!res.ok) throw new Error(`HTTP ${res.status}`);
+                const data = await res.json();
+
+                const locality = data.locality || data.city || '';
+                const city = data.city && data.city !== locality ? data.city : '';
+                const region = data.principalSubdivision || '';
+
+                const parts = [];
+                if (locality) parts.push(locality);
+                if (city) parts.push(city);
+                if (region && parts.length < 2) parts.push(region);
+
+                const label = parts.join(', ').trim();
+                return label || null;
+            } finally {
+                clearTimeout(timer);
+            }
+        }
+
+        async function fetchNominatim(lat, lon) {
+            const controller = new AbortController();
+            const timer = setTimeout(() => controller.abort(), 7000);
+            try {
+                const url = `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${encodeURIComponent(lat)}&lon=${encodeURIComponent(lon)}&accept-language=it`;
+                const res = await fetch(url, {
+                    signal: controller.signal,
+                    headers: {
+                        'Accept': 'application/json'
+                    }
+                });
+                if (!res.ok) throw new Error(`HTTP ${res.status}`);
+                const data = await res.json();
+                const addr = data.address || {};
+                const town = addr.village || addr.town || addr.city || addr.municipality || addr.hamlet || addr.suburb || '';
+                const county = addr.county || addr.state || '';
+                if (town && county && town !== county) return `${town}, ${county}`;
+                if (town) return town;
+                if (data.display_name) {
+                    return data.display_name.split(',').slice(0, 2).join(',').trim();
+                }
+                return null;
+            } finally {
+                clearTimeout(timer);
+            }
+        }
+
+        async function resolveSingleCoordinate(lat, lon) {
+            // 1. Tentativo primario con BigDataCloud
+            try {
+                const bdcName = await fetchBigDataCloud(lat, lon);
+                if (bdcName) return bdcName;
+            } catch (_) {
+                // Passa al fallback Nominatim
+            }
+
+            // 2. Fallback con Nominatim OpenStreetMap
+            try {
+                const nomName = await fetchNominatim(lat, lon);
+                if (nomName) return nomName;
+            } catch (_) {
+                // Nessun risultato disponibile
+            }
+
+            return null;
+        }
+
+        function refreshReactiveLocationViews() {
+            renderEventsList();
+            renderDaysSection();
+            updateAllMapPopups();
+        }
+
+        async function processGeoQueue() {
+            if (geoWorkerRunning) return;
+            geoWorkerRunning = true;
+
+            while (geoQueue.length > 0) {
+                const item = geoQueue.shift();
+                try {
+                    const resolvedName = await resolveSingleCoordinate(item.lat, item.lon);
+                    if (resolvedName) {
+                        state.geoCache[item.key] = {
+                            status: 'ok',
+                            name: resolvedName,
+                            updatedAt: Date.now()
+                        };
+                        saveJsonStorage(STORAGE_KEYS.geoCache, state.geoCache);
+                    }
+                } finally {
+                    geoPendingKeys.delete(item.key);
+                    updateGeocodeBadge();
+                    refreshReactiveLocationViews();
+                }
+
+                // Rispetta il rate limit di 1,1 secondi tra chiamate consecutive
+                if (geoQueue.length > 0) {
+                    await new Promise(resolve => setTimeout(resolve, 1100));
+                }
+            }
+
+            geoWorkerRunning = false;
+            updateGeocodeBadge();
+        }
+
+        function scheduleGeocodingForCurrentData() {
+            // Priorità a partenze/arrivi dei giorni e alle soste, poi agli step km
+            state.days.forEach(day => {
+                if (day.startPt) enqueueGeocode(day.startPt.lat, day.startPt.lon);
+                if (day.endPt) enqueueGeocode(day.endPt.lat, day.endPt.lon);
+            });
+            state.events.filter(e => e.type === 'stop').forEach(ev => {
+                enqueueGeocode(ev.lat, ev.lon);
+            });
+            state.events.filter(e => e.type === 'km').forEach(ev => {
+                enqueueGeocode(ev.lat, ev.lon);
+            });
+            refreshReactiveLocationViews();
+        }
+
         /**
-         * Applica lo stile mappa selezionato (tessere esterne oppure mappa locale senza tile)
+         * =========================================================================
+         * MAPPA LEAFLET + FALLBACK GRAFICO HTML5 CANVAS
+         * =========================================================================
          */
-        function applyTileProvider(providerKey, allowAutoFallback = true) {
-            if (!map) return;
-            if (!state.points || state.points.length === 0) {
+        function getVisibleDays() {
+            if (state.selectedDayKey === 'all') return state.days;
+            return state.days.filter(d => d.dayKey === state.selectedDayKey);
+        }
+
+        function getVisibleEvents() {
+            if (state.selectedDayKey === 'all') return state.events;
+            return state.events.filter(e => e.dayKey === state.selectedDayKey);
+        }
+
+        function renderFallbackCanvas() {
+            const canvas = ui.fallbackCanvas;
+            if (!canvas || !canvas.parentElement) return;
+
+            const rect = canvas.parentElement.getBoundingClientRect();
+            const width = Math.max(240, Math.floor(rect.width));
+            const height = Math.max(220, Math.floor(rect.height));
+            const dpr = window.devicePixelRatio || 1;
+
+            canvas.width = Math.floor(width * dpr);
+            canvas.height = Math.floor(height * dpr);
+
+            const ctx = canvas.getContext('2d');
+            if (!ctx) return;
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+            // Sfondo cartografico scuro con griglia
+            ctx.fillStyle = '#0b1220';
+            ctx.fillRect(0, 0, width, height);
+
+            ctx.strokeStyle = 'rgba(148, 163, 184, 0.10)';
+            ctx.lineWidth = 1;
+            const gridStep = 36;
+            for (let x = gridStep; x < width; x += gridStep) {
+                ctx.beginPath();
+                ctx.moveTo(x, 0);
+                ctx.lineTo(x, height);
+                ctx.stroke();
+            }
+            for (let y = gridStep; y < height; y += gridStep) {
+                ctx.beginPath();
+                ctx.moveTo(0, y);
+                ctx.lineTo(width, y);
+                ctx.stroke();
+            }
+
+            const visibleDays = getVisibleDays();
+            const allVisiblePts = visibleDays.flatMap(d => d.points);
+
+            if (allVisiblePts.length === 0) {
                 ctx.fillStyle = '#94a3b8';
                 ctx.font = '600 13px Inter, sans-serif';
                 ctx.textAlign = 'center';
-                ctx.fillText('Carica una o più tracce oppure premi "Carica esempio (2 gg)"', width / 2, height / 2);
+                ctx.fillText('Carica una o più tracce oppure premi "Carica Esempio (2 giorni)"', width / 2, height / 2);
                 return;
             }
 
-            const visiblePoints = getVisiblePoints();
-            const visibleEvents = getVisibleEvents();
-            const drawPoints = visiblePoints.length > 0 ? visiblePoints : state.points;
-
             let minLat = Infinity, maxLat = -Infinity, minLon = Infinity, maxLon = -Infinity;
-            drawPoints.forEach(p => {
+            allVisiblePts.forEach(p => {
                 if (p.lat < minLat) minLat = p.lat;
                 if (p.lat > maxLat) maxLat = p.lat;
                 if (p.lon < minLon) minLon = p.lon;
@@ -755,22 +924,22 @@
                 y: offsetY + (maxLat - lat) * scale
             });
 
+            // Coordinate estremi
             ctx.fillStyle = '#64748b';
             ctx.font = '500 10px monospace';
             ctx.textAlign = 'left';
-            ctx.fillText(`N ${maxLat.toFixed(4)}° · W/E ${minLon.toFixed(4)}°`, 10, 14);
+            ctx.fillText(`N ${maxLat.toFixed(4)}° · O ${minLon.toFixed(4)}°`, 10, 14);
             ctx.fillText(`S ${minLat.toFixed(4)}° · E ${maxLon.toFixed(4)}°`, 10, height - 8);
 
-            // Disegna i segmenti per giorno con colori distinti
-            const dayGroups = state.days.filter(d => state.selectedDay === 'all' || d.dayKey === state.selectedDay);
-            dayGroups.forEach(dg => {
-                if (!dg.points || dg.points.length === 0) return;
-                ctx.strokeStyle = dg.color || '#38bdf8';
+            // Disegna tracce per ciascun giorno col suo colore
+            visibleDays.forEach(day => {
+                if (day.points.length < 2) return;
+                ctx.strokeStyle = day.color;
                 ctx.lineWidth = 3.5;
                 ctx.lineJoin = 'round';
                 ctx.lineCap = 'round';
                 ctx.beginPath();
-                dg.points.forEach((p, idx) => {
+                day.points.forEach((p, idx) => {
                     const pt = toXY(p.lat, p.lon);
                     if (idx === 0) ctx.moveTo(pt.x, pt.y);
                     else ctx.lineTo(pt.x, pt.y);
@@ -795,7 +964,8 @@
                 ctx.fillText(text, x, y + 0.5);
             };
 
-            visibleEvents.forEach(ev => {
+            // Marker soste e step km visibili
+            getVisibleEvents().forEach(ev => {
                 if (ev.type === 'stop') {
                     drawBadge(ev.lat, ev.lon, '#f59e0b', 'S');
                 } else {
@@ -803,122 +973,245 @@
                 }
             });
 
-            const first = drawPoints[0];
-            const last = drawPoints[drawPoints.length - 1];
+            // Partenza (A) e Fine (B)
+            const first = allVisiblePts[0];
+            const last = allVisiblePts[allVisiblePts.length - 1];
             drawBadge(first.lat, first.lon, '#10b981', 'A');
-            if (drawPoints.length > 1) {
+            if (allVisiblePts.length > 1) {
                 drawBadge(last.lat, last.lon, '#f43f5e', 'B');
             }
         }
-        function getVisiblePoints() {
-            if (state.selectedDay === 'all') return state.points;
-            return state.points.filter(p => p.dayKey === state.selectedDay);
+
+        function applyTileProvider(providerKey, allowAutoFallback = true) {
+            if (!map) return;
+
+            if (providerKey === 'localCanvas') {
+                currentProviderKey = 'localCanvas';
+                ui.mapStyleSelect.value = 'localCanvas';
+                if (fallbackCheckTimer) clearTimeout(fallbackCheckTimer);
+                if (currentTileLayer) {
+                    map.removeLayer(currentTileLayer);
+                    currentTileLayer = null;
+                }
+                ui.fallbackModeLabel.textContent = 'Mappa grafica locale selezionata (nessuna tessera esterna)';
+                ui.mapFallback.classList.remove('hidden');
+                renderFallbackCanvas();
+                return;
+            }
+
+            const key = TILE_PROVIDERS[providerKey] ? providerKey : 'esriStreet';
+            currentProviderKey = key;
+            ui.mapStyleSelect.value = key;
+            ui.mapFallback.classList.add('hidden');
+
+            if (currentTileLayer) {
+                map.removeLayer(currentTileLayer);
+                currentTileLayer = null;
+            }
+
+            tileErrors = 0;
+            const cfg = TILE_PROVIDERS[key];
+            const layer = L.tileLayer(cfg.url, cfg.options);
+
+            layer.on('tileload', () => {
+                tileSuccesses += 1;
+                if (currentProviderKey !== 'localCanvas') {
+                    ui.mapFallback.classList.add('hidden');
+                }
+            });
+
+            layer.on('tileerror', () => {
+                tileErrors += 1;
+                if (tileSuccesses === 0 && tileErrors >= 3) {
+                    if (allowAutoFallback) {
+                        const idx = FALLBACK_CHAIN.indexOf(currentProviderKey);
+                        const nextKey = (idx >= 0 && idx < FALLBACK_CHAIN.length - 1) ? FALLBACK_CHAIN[idx + 1] : null;
+                        if (nextKey) {
+                            applyTileProvider(nextKey, true);
+                            return;
+                        }
+                    }
+                    ui.fallbackModeLabel.textContent = 'Modalità mappa grafica locale (tessere esterne non raggiungibili)';
+                    ui.mapFallback.classList.remove('hidden');
+                    renderFallbackCanvas();
+                }
+            });
+
+            currentTileLayer = layer;
+            layer.addTo(map);
+
+            if (fallbackCheckTimer) clearTimeout(fallbackCheckTimer);
+            fallbackCheckTimer = setTimeout(() => {
+                if (tileSuccesses === 0 && allowAutoFallback && currentProviderKey !== 'localCanvas') {
+                    const idx = FALLBACK_CHAIN.indexOf(currentProviderKey);
+                    if (idx >= 0 && idx < FALLBACK_CHAIN.length - 1) {
+                        applyTileProvider(FALLBACK_CHAIN[idx + 1], true);
+                        return;
+                    }
+                }
+                if (tileSuccesses === 0) {
+                    ui.fallbackModeLabel.textContent = 'Modalità mappa grafica locale (tessere esterne non raggiungibili)';
+                    ui.mapFallback.classList.remove('hidden');
+                    renderFallbackCanvas();
+                }
+            }, 3500);
         }
 
-        function getVisibleEvents() {
-            if (state.selectedDay === 'all') return state.events;
-            return state.events.filter(e => e.dayKey === state.selectedDay);
+        function initMap() {
+            try {
+                if (typeof L === 'undefined') {
+                    ui.mapFallback.classList.remove('hidden');
+                    renderFallbackCanvas();
+                    return;
+                }
+
+                map = L.map('map', {
+                    zoomControl: true,
+                    attributionControl: true
+                }).setView([45.43, 8.95], 10);
+
+                tracksLayerGroup = L.layerGroup().addTo(map);
+                markersLayerGroup = L.layerGroup().addTo(map);
+
+                applyTileProvider('esriStreet', true);
+            } catch (err) {
+                console.error('Errore inizializzazione mappa:', err);
+                ui.mapFallback.classList.remove('hidden');
+                renderFallbackCanvas();
+            }
         }
 
-        /**
-         * Aggiorna traccia, estremi A/B, soste e step chilometrici sulla mappa (colorati per giorno)
-         */
+        function buildEventPopupHtml(ev) {
+            const loc = getLocationDisplay(ev.lat, ev.lon);
+            if (ev.type === 'stop') {
+                return `
+                    <div class="font-bold text-amber-400 mb-1">${escapeHtml(ev.title)}</div>
+                    <div><strong>Località:</strong> ${escapeHtml(loc.text)}</div>
+                    <div><strong>Giorno:</strong> ${escapeHtml(ev.dayLabel)}</div>
+                    <div><strong>Inizio:</strong> ${formatDateTime(ev.startMs)}</div>
+                    <div><strong>Fine:</strong> ${formatTimeOnly(ev.endMs)}</div>
+                    <div><strong>Durata:</strong> ${formatDuration(ev.durationSec)}</div>
+                    <div><strong>Km progressivi:</strong> ${ev.km.toFixed(1).replace('.', ',')} km</div>
+                    <div class="text-slate-400 font-mono text-[11px] mt-1">${ev.lat.toFixed(5)}, ${ev.lon.toFixed(5)}</div>
+                `;
+            }
+            return `
+                <div class="font-bold text-sky-400 mb-1">${escapeHtml(ev.title)}</div>
+                <div><strong>Località:</strong> ${escapeHtml(loc.text)}</div>
+                <div><strong>Giorno:</strong> ${escapeHtml(ev.dayLabel)}</div>
+                <div><strong>Data/Ora:</strong> ${formatDateTime(ev.startMs)}</div>
+                <div><strong>Km progressivi:</strong> ${ev.km.toFixed(1).replace('.', ',')} km</div>
+                <div class="text-slate-400 font-mono text-[11px] mt-1">${ev.lat.toFixed(5)}, ${ev.lon.toFixed(5)}</div>
+            `;
+        }
+
+        function updateAllMapPopups() {
+            state.events.forEach(ev => {
+                if (ev._marker) {
+                    ev._marker.setPopupContent(buildEventPopupHtml(ev));
+                }
+            });
+            state.days.forEach(day => {
+                if (day._startMarker && day.startPt) {
+                    const loc = getLocationDisplay(day.startPt.lat, day.startPt.lon);
+                    day._startMarker.setPopupContent(`
+                        <div class="font-bold text-emerald-400 mb-1">Partenza — ${escapeHtml(day.label)}</div>
+                        <div><strong>Località:</strong> ${escapeHtml(loc.text)}</div>
+                        <div><strong>Data/Ora:</strong> ${formatDateTime(day.startPt.timeMs)}</div>
+                        <div class="text-slate-400 font-mono text-[11px] mt-1">${day.startPt.lat.toFixed(5)}, ${day.startPt.lon.toFixed(5)}</div>
+                    `);
+                }
+                if (day._endMarker && day.endPt) {
+                    const loc = getLocationDisplay(day.endPt.lat, day.endPt.lon);
+                    day._endMarker.setPopupContent(`
+                        <div class="font-bold text-rose-400 mb-1">Arrivo — ${escapeHtml(day.label)}</div>
+                        <div><strong>Località:</strong> ${escapeHtml(loc.text)}</div>
+                        <div><strong>Data/Ora:</strong> ${formatDateTime(day.endPt.timeMs)}</div>
+                        <div><strong>Km giornata:</strong> ${day.distanceKm.toFixed(1).replace('.', ',')} km</div>
+                        <div class="text-slate-400 font-mono text-[11px] mt-1">${day.endPt.lat.toFixed(5)}, ${day.endPt.lon.toFixed(5)}</div>
+                    `);
+                }
+            });
+        }
+
         function renderMap() {
             renderFallbackCanvas();
 
-            if (!map || !markersLayer) return;
+            if (!map || !tracksLayerGroup || !markersLayerGroup) return;
 
-            routeLayers.forEach(layer => {
-                map.removeLayer(layer);
-            });
-            routeLayers = [];
-            markersLayer.clearLayers();
+            tracksLayerGroup.clearLayers();
+            markersLayerGroup.clearLayers();
 
-            const visiblePoints = getVisiblePoints();
-            const visibleEvents = getVisibleEvents();
-
-            if (!visiblePoints.length) return;
-
-            const daysToDraw = state.days.filter(d => state.selectedDay === 'all' || d.dayKey === state.selectedDay);
-            daysToDraw.forEach(day => {
-                if (!day.points || day.points.length === 0) return;
-                const latLngs = day.points.map(p => [p.lat, p.lon]);
-                const poly = L.polyline(latLngs, {
-                    color: day.color || '#38bdf8',
-                    weight: 4.5,
-                    opacity: 0.92
-                }).addTo(map);
-                poly.bindPopup(`
-                    <div class="font-bold mb-1" style="color:${day.color || '#38bdf8'}">${day.label}</div>
-                    <div><strong>Distanza giorno:</strong> ${day.distanceKm.toFixed(1).replace('.', ',')} km</div>
-                    <div><strong>Soste:</strong> ${day.stopCount} (${formatDuration(day.stopDurationSec)})</div>
-                `);
-                routeLayers.push(poly);
+            state.events.forEach(ev => { ev._marker = null; });
+            state.days.forEach(d => {
+                d._startMarker = null;
+                d._endMarker = null;
             });
 
-            const startPt = visiblePoints[0];
-            const startPlace = getPlaceLabel(startPt.lat, startPt.lon, startPt.place);
-            L.marker([startPt.lat, startPt.lon], {
-                icon: L.divIcon({
-                    className: '',
-                    html: '<div class="custom-marker marker-start">A</div>',
-                    iconSize: [24, 24],
-                    iconAnchor: [12, 12]
-                })
-            })
-                .bindPopup(`
-                    <div class="font-bold text-emerald-400 mb-1">Partenza (A)</div>
-                    <div><strong>Data/Ora:</strong> ${formatDateTime(startPt.timeMs)}</div>
-                    <div><strong>Posizione:</strong> ${startPlace}</div>
-                    <div><strong>Coordinate:</strong> ${startPt.lat.toFixed(5)}, ${startPt.lon.toFixed(5)}</div>
-                `)
-                .addTo(markersLayer);
+            const visibleDays = getVisibleDays();
+            const allLatLngs = [];
 
-            const endPt = visiblePoints[visiblePoints.length - 1];
-            const endPlace = getPlaceLabel(endPt.lat, endPt.lon, endPt.place);
-            if (visiblePoints.length > 1) {
-                L.marker([endPt.lat, endPt.lon], {
-                    icon: L.divIcon({
-                        className: '',
-                        html: '<div class="custom-marker marker-end">B</div>',
-                        iconSize: [24, 24],
-                        iconAnchor: [12, 12]
+            visibleDays.forEach(day => {
+                if (day.points.length >= 2) {
+                    const latLngs = day.points.map(p => [p.lat, p.lon]);
+                    latLngs.forEach(ll => allLatLngs.push(ll));
+
+                    L.polyline(latLngs, {
+                        color: day.color,
+                        weight: 4.5,
+                        opacity: 0.92
                     })
-                })
-                    .bindPopup(`
-                        <div class="font-bold text-rose-400 mb-1">Arrivo (B)</div>
-                        <div><strong>Data/Ora:</strong> ${formatDateTime(endPt.timeMs)}</div>
-                        <div><strong>Posizione:</strong> ${endPlace}</div>
-                        <div><strong>Coordinate:</strong> ${endPt.lat.toFixed(5)}, ${endPt.lon.toFixed(5)}</div>
-                    `)
-                    .addTo(markersLayer);
-            }
+                        .bindPopup(`<div class="font-bold" style="color:${day.color}">${escapeHtml(day.label)}</div><div>Distanza: ${day.distanceKm.toFixed(1).replace('.', ',')} km</div>`)
+                        .addTo(tracksLayerGroup);
+                }
 
-            visibleEvents.forEach(ev => {
+                // Marker partenza (A) per ciascun giorno
+                if (day.startPt) {
+                    const loc = getLocationDisplay(day.startPt.lat, day.startPt.lon);
+                    const startMarker = L.marker([day.startPt.lat, day.startPt.lon], {
+                        icon: L.divIcon({
+                            className: '',
+                            html: '<div class="custom-marker marker-start">A</div>',
+                            iconSize: [24, 24],
+                            iconAnchor: [12, 12]
+                        })
+                    }).bindPopup(`
+                        <div class="font-bold text-emerald-400 mb-1">Partenza — ${escapeHtml(day.label)}</div>
+                        <div><strong>Località:</strong> ${escapeHtml(loc.text)}</div>
+                        <div><strong>Data/Ora:</strong> ${formatDateTime(day.startPt.timeMs)}</div>
+                        <div class="text-slate-400 font-mono text-[11px] mt-1">${day.startPt.lat.toFixed(5)}, ${day.startPt.lon.toFixed(5)}</div>
+                    `);
+                    day._startMarker = startMarker;
+                    startMarker.addTo(markersLayerGroup);
+                }
+
+                // Marker arrivo (B) per ciascun giorno
+                if (day.endPt && day.points.length > 1) {
+                    const loc = getLocationDisplay(day.endPt.lat, day.endPt.lon);
+                    const endMarker = L.marker([day.endPt.lat, day.endPt.lon], {
+                        icon: L.divIcon({
+                            className: '',
+                            html: '<div class="custom-marker marker-end">B</div>',
+                            iconSize: [24, 24],
+                            iconAnchor: [12, 12]
+                        })
+                    }).bindPopup(`
+                        <div class="font-bold text-rose-400 mb-1">Arrivo — ${escapeHtml(day.label)}</div>
+                        <div><strong>Località:</strong> ${escapeHtml(loc.text)}</div>
+                        <div><strong>Data/Ora:</strong> ${formatDateTime(day.endPt.timeMs)}</div>
+                        <div><strong>Km giornata:</strong> ${day.distanceKm.toFixed(1).replace('.', ',')} km</div>
+                        <div class="text-slate-400 font-mono text-[11px] mt-1">${day.endPt.lat.toFixed(5)}, ${day.endPt.lon.toFixed(5)}</div>
+                    `);
+                    day._endMarker = endMarker;
+                    endMarker.addTo(markersLayerGroup);
+                }
+            });
+
+            // Marker soste e step km
+            getVisibleEvents().forEach(ev => {
                 const isStop = ev.type === 'stop';
                 const markerClass = isStop ? 'marker-stop' : 'marker-km';
                 const labelText = isStop ? 'S' : `${Math.round(ev.km)}`;
-                const placeText = getPlaceLabel(ev.lat, ev.lon, ev.place);
-
-                const popupHtml = isStop
-                    ? `
-                        <div class="font-bold text-amber-400 mb-1">${ev.title}</div>
-                        <div><strong>Giorno:</strong> ${ev.dayShort || ''}</div>
-                        <div><strong>Ora inizio:</strong> ${formatDateTime(ev.startMs)}</div>
-                        <div><strong>Ora fine:</strong> ${formatTimeOnly(ev.endMs)}</div>
-                        <div><strong>Durata:</strong> ${formatDuration(ev.durationSec)}</div>
-                        <div><strong>Posizione:</strong> ${placeText}</div>
-                        <div><strong>Km progressivi:</strong> ${ev.km.toFixed(1).replace('.', ',')} km</div>
-                        <div><strong>Coordinate:</strong> ${ev.lat.toFixed(5)}, ${ev.lon.toFixed(5)}</div>
-                    `
-                    : `
-                        <div class="font-bold text-sky-400 mb-1">${ev.title}</div>
-                        <div><strong>Giorno:</strong> ${ev.dayShort || ''}</div>
-                        <div><strong>Data/Ora stimata:</strong> ${formatDateTime(ev.startMs)}</div>
-                        <div><strong>Posizione:</strong> ${placeText}</div>
-                        <div><strong>Km progressivi:</strong> ${ev.km.toFixed(1).replace('.', ',')} km</div>
-                        <div><strong>Coordinate:</strong> ${ev.lat.toFixed(5)}, ${ev.lon.toFixed(5)}</div>
-                    `;
 
                 const marker = L.marker([ev.lat, ev.lon], {
                     icon: L.divIcon({
@@ -927,46 +1220,55 @@
                         iconSize: [28, 28],
                         iconAnchor: [14, 14]
                     })
-                }).bindPopup(popupHtml);
+                }).bindPopup(buildEventPopupHtml(ev));
 
                 ev._marker = marker;
-                marker.addTo(markersLayer);
+                marker.addTo(markersLayerGroup);
             });
 
-            fitMapToTrack();
+            if (allLatLngs.length > 0) {
+                try {
+                    const bounds = L.latLngBounds(allLatLngs);
+                    if (bounds.isValid()) {
+                        map.fitBounds(bounds, { padding: [28, 28] });
+                    }
+                } catch (_) {
+                    // Ignora errori fitBounds
+                }
 
-            const visDistKm = state.selectedDay === 'all'
-                ? state.totalDistanceKm
-                : (state.days.find(d => d.dayKey === state.selectedDay)?.distanceKm || 0);
-
-            ui.fallbackSummary.textContent =
-                `A: ${startPlace} · B: ${endPlace} · ${visDistKm.toFixed(1).replace('.', ',')} km`;
+                const first = allLatLngs[0];
+                const last = allLatLngs[allLatLngs.length - 1];
+                ui.fallbackSummary.textContent =
+                    `Start: ${first[0].toFixed(5)}, ${first[1].toFixed(5)} · End: ${last[0].toFixed(5)}, ${last[1].toFixed(5)} · ${state.totalDistanceKm.toFixed(1).replace('.', ',')} km`;
+            } else {
+                ui.fallbackSummary.textContent = 'Nessuna traccia caricata';
+            }
         }
 
-        function fitMapToTrack() {
-            if (!map || !routeLayers.length) return;
-            try {
-                const group = L.featureGroup(routeLayers);
-                const bounds = group.getBounds();
+        function fitMapToVisible() {
+            if (!map) return;
+            const visibleDays = getVisibleDays();
+            const latLngs = visibleDays.flatMap(d => d.points.map(p => [p.lat, p.lon]));
+            if (latLngs.length > 0) {
+                const bounds = L.latLngBounds(latLngs);
                 if (bounds.isValid()) {
-                    map.fitBounds(bounds, { padding: [26, 26] });
+                    map.fitBounds(bounds, { padding: [28, 28] });
                 }
-            } catch (err) {
-                console.warn('Errore fitBounds:', err);
             }
         }
 
         /**
-         * Parser per GPX (.gpx con <trk>, <trkseg>, <trkpt>, <time>, <name>), KML, GeoJSON e JSON
+         * =========================================================================
+         * PARSER MULTI-FORMATO (.gpx con trkpt/rtept/wpt, .kml, .geojson, .json)
+         * =========================================================================
          */
         function parseTrackFile(text, fileName = 'traccia') {
             const clean = String(text || '').trim();
-            if (!clean) {
-                throw new Error('File vuoto');
-            }
+            if (!clean) throw new Error('File vuoto');
 
             const lower = fileName.toLowerCase();
 
+            // 1. JSON / GeoJSON
             if (lower.endsWith('.json') || lower.endsWith('.geojson') || clean.startsWith('{') || clean.startsWith('[')) {
                 const data = JSON.parse(clean);
                 const pts = [];
@@ -982,17 +1284,17 @@
                         const parsed = Date.parse(rawTime.trim());
                         if (!Number.isNaN(parsed)) timeMs = parsed;
                     }
-                    pts.push({ lat: nLat, lon: nLon, timeMs });
+                    pts.push({ lat: nLat, lon: nLon, timeMs, sourceFile: fileName });
                 };
 
-                const walkGeoCoords = (coords, props = {}) => {
+                const walkCoords = (coords, props = {}) => {
                     if (!Array.isArray(coords)) return;
                     coords.forEach((item, idx) => {
                         if (Array.isArray(item) && typeof item[0] === 'number' && typeof item[1] === 'number') {
                             const t = Array.isArray(props.coordTimes) ? props.coordTimes[idx] : props.time;
                             pushPoint(item[1], item[0], t);
                         } else if (Array.isArray(item)) {
-                            walkGeoCoords(item, props);
+                            walkCoords(item, props);
                         }
                     });
                 };
@@ -1000,11 +1302,11 @@
                 if (data.type === 'FeatureCollection' && Array.isArray(data.features)) {
                     data.features.forEach(f => {
                         if (f.geometry && f.geometry.coordinates) {
-                            walkGeoCoords(f.geometry.coordinates, f.properties || {});
+                            walkCoords(f.geometry.coordinates, f.properties || {});
                         }
                     });
                 } else if (data.type === 'Feature' && data.geometry && data.geometry.coordinates) {
-                    walkGeoCoords(data.geometry.coordinates, data.properties || {});
+                    walkCoords(data.geometry.coordinates, data.properties || {});
                 } else if (Array.isArray(data.points)) {
                     data.points.forEach(p => pushPoint(
                         p.lat ?? p.latitude,
@@ -1022,6 +1324,7 @@
                 return { name: data.name || fileName, points: pts };
             }
 
+            // 2. XML (GPX / KML)
             const domParser = new DOMParser();
             const xml = domParser.parseFromString(clean, 'application/xml');
             if (xml.querySelector('parsererror')) {
@@ -1030,16 +1333,21 @@
 
             const nameEl =
                 xml.querySelector('trk > name') ||
+                xml.querySelector('rte > name') ||
                 xml.querySelector('metadata > name') ||
                 xml.querySelector('Document > name') ||
                 xml.querySelector('name');
             const trackName = (nameEl && nameEl.textContent.trim()) ? nameEl.textContent.trim() : fileName;
 
             const pts = [];
-            const trkpts = xml.querySelectorAll('trk > trkseg > trkpt, trkpt');
 
-            if (trkpts.length > 0) {
-                trkpts.forEach(el => {
+            // Estrae trkpt, poi rtept, poi wpt se necessario
+            let nodeList = xml.querySelectorAll('trkpt');
+            if (nodeList.length === 0) nodeList = xml.querySelectorAll('rtept');
+            if (nodeList.length === 0) nodeList = xml.querySelectorAll('wpt');
+
+            if (nodeList.length > 0) {
+                nodeList.forEach(el => {
                     let lat = parseFloat(el.getAttribute('lat'));
                     let lon = parseFloat(el.getAttribute('lon'));
 
@@ -1051,21 +1359,21 @@
                         const lonChild = el.querySelector('lon');
                         if (lonChild) lon = parseFloat(lonChild.textContent);
                     }
-
                     if (Number.isNaN(lat) || Number.isNaN(lon)) return;
 
                     let timeMs = null;
                     const timeChild = el.querySelector('time');
                     if (timeChild && timeChild.textContent.trim()) {
-                        const parsedTime = Date.parse(timeChild.textContent.trim());
-                        if (!Number.isNaN(parsedTime)) timeMs = parsedTime;
+                        const parsed = Date.parse(timeChild.textContent.trim());
+                        if (!Number.isNaN(parsed)) timeMs = parsed;
                     }
 
-                    pts.push({ lat, lon, timeMs });
+                    pts.push({ lat, lon, timeMs, sourceFile: fileName });
                 });
                 return { name: trackName, points: pts };
             }
 
+            // Fallback KML (<gx:coord> o <coordinates>)
             const gxCoords = xml.querySelectorAll('coord');
             const whens = Array.from(xml.querySelectorAll('when')).map(w => Date.parse(w.textContent.trim()));
             if (gxCoords.length > 0) {
@@ -1076,7 +1384,7 @@
                         const lat = parseFloat(parts[1]);
                         if (!Number.isNaN(lat) && !Number.isNaN(lon)) {
                             const t = (typeof whens[idx] === 'number' && !Number.isNaN(whens[idx])) ? whens[idx] : null;
-                            pts.push({ lat, lon, timeMs: t });
+                            pts.push({ lat, lon, timeMs: t, sourceFile: fileName });
                         }
                     }
                 });
@@ -1092,7 +1400,7 @@
                         const lon = parseFloat(parts[0]);
                         const lat = parseFloat(parts[1]);
                         if (!Number.isNaN(lat) && !Number.isNaN(lon)) {
-                            pts.push({ lat, lon, timeMs: null });
+                            pts.push({ lat, lon, timeMs: null, sourceFile: fileName });
                         }
                     }
                 });
@@ -1102,34 +1410,46 @@
         }
 
         /**
-         * Motore di analisi: filtro anti-jitter, Haversine, soste >= soglia e checkpoint chilometrici interpolati
+         * =========================================================================
+         * MOTORE DI ANALISI MULTI-GIORNO (RAGGRUPPAMENTO, SOSTE E STEP KM)
+         * =========================================================================
          */
         function runAnalysis() {
             if (!state.rawPoints || state.rawPoints.length === 0) {
-                state.points = [];
+                state.days = [];
                 state.events = [];
                 state.totalDistanceKm = 0;
                 state.totalDurationSec = 0;
+                updateDaySelectorOptions();
                 updateUI();
+                renderMap();
                 return;
             }
 
             const minStopSec = Math.max(10, (Number(ui.paramStopMin.value) || 4) * 60);
-            const stopRadiusM = Math.max(2, Number(ui.paramStopRadius.value) || 20);
-            const jitterMinM = Math.max(0, Number(ui.paramJitterMin.value) ?? 5);
+            const stopRadiusM = Math.max(3, Number(ui.paramStopRadius.value) || 40);
             const stepKm = Math.max(0.5, Number(ui.paramStepKm.value) || 20);
             const stepMeters = stepKm * 1000;
 
-            // Filtra eventuali balzi GPS inverosimili
+            // Ordina tutti i punti caricati cronologicamente se hanno timestamp
+            const sortedRaw = state.rawPoints.slice().sort((a, b) => {
+                if (typeof a.timeMs === 'number' && typeof b.timeMs === 'number') {
+                    return a.timeMs - b.timeMs;
+                }
+                return 0;
+            });
+
+            // Filtro anti-balzo GPS
             const cleanPoints = [];
-            for (let i = 0; i < state.rawPoints.length; i++) {
-                const pt = state.rawPoints[i];
+            for (let i = 0; i < sortedRaw.length; i++) {
+                const pt = sortedRaw[i];
                 if (cleanPoints.length > 0) {
                     const prev = cleanPoints[cleanPoints.length - 1];
                     const dist = haversineMeters(prev.lat, prev.lon, pt.lat, pt.lon);
                     if (typeof prev.timeMs === 'number' && typeof pt.timeMs === 'number' && pt.timeMs > prev.timeMs) {
                         const dtSec = (pt.timeMs - prev.timeMs) / 1000;
-                        if ((dist / dtSec) > MAX_PLAUSIBLE_SPEED_MPS && dist > 150) {
+                        const speedMps = dist / dtSec;
+                        if (speedMps > MAX_PLAUSIBLE_SPEED_MPS && dist > 150) {
                             continue;
                         }
                     }
@@ -1137,328 +1457,238 @@
                 cleanPoints.push(pt);
             }
 
-            const pts = cleanPoints.length >= 2 ? cleanPoints : state.rawPoints;
+            const pts = cleanPoints.length >= 2 ? cleanPoints : sortedRaw;
 
-            // Ordina cronologicamente i punti con timestamp valido mantenendo l'ordine relativo
-            const indexed = pts.map((p, idx) => ({ ...p, _idx: idx }));
-            indexed.sort((a, b) => {
-                const hasA = typeof a.timeMs === 'number' && !Number.isNaN(a.timeMs);
-                const hasB = typeof b.timeMs === 'number' && !Number.isNaN(b.timeMs);
-                if (hasA && hasB && a.timeMs !== b.timeMs) return a.timeMs - b.timeMs;
-                if (hasA && !hasB) return -1;
-                if (!hasA && hasB) return 1;
-                return a._idx - b._idx;
-            });
-
-            const sortedPts = indexed.map(({ _idx, ...rest }) => ({
-                ...rest,
-                dayKey: getDayKey(rest.timeMs),
-                place: getPlaceLabel(rest.lat, rest.lon, rest.place)
-            }));
-
-            let totalDurationSec = 0;
-            const validTimes = sortedPts.map(p => p.timeMs).filter(t => typeof t === 'number' && !Number.isNaN(t));
-            if (validTimes.length >= 2) {
-                totalDurationSec = Math.max(0, (validTimes[validTimes.length - 1] - validTimes[0]) / 1000);
-            }
-
-            let cumulativeMeters = 0;
-            let nextCheckpointMeters = stepMeters;
-            let checkpointIndex = 0;
-            const events = [];
-
-            let anchorPt = sortedPts[0];
-            let stopStartMs = sortedPts[0].timeMs;
-            let stopEndMs = sortedPts[0].timeMs;
-            let kmAtStopStart = 0;
-            let dayAtStopStart = sortedPts[0].dayKey;
-
-            const finalizeStop = () => {
-                if (typeof stopStartMs === 'number' && typeof stopEndMs === 'number') {
-                    const durSec = (stopEndMs - stopStartMs) / 1000;
-                    if (durSec >= minStopSec) {
-                        const dKey = dayAtStopStart || getDayKey(stopStartMs);
-                        events.push({
-                            id: `stop-${events.length + 1}`,
-                            type: 'stop',
-                            title: `Sosta (${formatDuration(durSec)})`,
-                            dayKey: dKey,
-                            dayShort: formatDayLabel(dKey, 0).replace(/^Giorno \d+ · /, ''),
-                            startMs: stopStartMs,
-                            endMs: stopEndMs,
-                            durationSec: durSec,
-                            lat: anchorPt.lat,
-                            lon: anchorPt.lon,
-                            place: getPlaceLabel(anchorPt.lat, anchorPt.lon, anchorPt.place),
-                            km: Math.round(kmAtStopStart * 10) / 10,
-                            sortOrder: stopStartMs
-                        });
-                    }
-                }
-            };
-
-            for (let i = 1; i < sortedPts.length; i++) {
-                const prev = sortedPts[i - 1];
-                const curr = sortedPts[i];
-                const segDist = haversineMeters(prev.lat, prev.lon, curr.lat, curr.lon);
-                const distFromAnchor = haversineMeters(anchorPt.lat, anchorPt.lon, curr.lat, curr.lon);
-                const sameDay = prev.dayKey === curr.dayKey;
-
-                if (sameDay && distFromAnchor <= stopRadiusM) {
-                    if (typeof curr.timeMs === 'number') {
-                        stopEndMs = curr.timeMs;
-                    }
-                } else {
-                    finalizeStop();
-                    anchorPt = curr;
-                    stopStartMs = curr.timeMs;
-                    stopEndMs = curr.timeMs;
-                    kmAtStopStart = cumulativeMeters / 1000;
-                    dayAtStopStart = curr.dayKey;
-                }
-
-                // Applica il filtro anti-jitter minimo quando il mezzo è entro il raggio di sosta
-                const effectiveSeg = (sameDay && distFromAnchor <= stopRadiusM && segDist < jitterMinM) ? 0 : segDist;
-                const prevCum = cumulativeMeters;
-                cumulativeMeters += effectiveSeg;
-
-                // Interpola i checkpoint ogni intervallo chilometrico impostato
-                while (cumulativeMeters >= nextCheckpointMeters && effectiveSeg > 0) {
-                    checkpointIndex += 1;
-                    const kmMark = Math.round((nextCheckpointMeters / 1000) * 10) / 10;
-                    const frac = (nextCheckpointMeters - prevCum) / effectiveSeg;
-                    const interp = interpolateSegment(prev, curr, frac);
-                    const interpDayKey = getDayKey(interp.timeMs) || curr.dayKey;
-
-                    events.push({
-                        id: `km-${checkpointIndex}`,
-                        type: 'km',
-                        title: `Step ${kmMark.toFixed(1).replace('.', ',')} km`,
-                        dayKey: interpDayKey,
-                        dayShort: formatDayLabel(interpDayKey, 0).replace(/^Giorno \d+ · /, ''),
-                        startMs: interp.timeMs,
-                        endMs: interp.timeMs,
-                        durationSec: 0,
-                        lat: interp.lat,
-                        lon: interp.lon,
-                        place: getPlaceLabel(interp.lat, interp.lon),
-                        km: kmMark,
-                        sortOrder: (typeof interp.timeMs === 'number') ? interp.timeMs : nextCheckpointMeters
-                    });
-
-                    nextCheckpointMeters += stepMeters;
-                }
-            }
-
-            finalizeStop();
-
-            events.sort((a, b) => {
-                if (typeof a.sortOrder === 'number' && typeof b.sortOrder === 'number' && a.sortOrder !== b.sortOrder) {
-                    return a.sortOrder - b.sortOrder;
-                }
-                return a.km - b.km;
-            });
-
-            // Raggruppa per giorno solare
+            // Raggruppa punti per giorno solare
             const dayMap = new Map();
-            sortedPts.forEach(pt => {
-                if (!dayMap.has(pt.dayKey)) {
-                    dayMap.set(pt.dayKey, { dayKey: pt.dayKey, points: [], events: [] });
+            pts.forEach(pt => {
+                const dKey = getDayKeyFromMs(pt.timeMs);
+                if (!dayMap.has(dKey)) {
+                    dayMap.set(dKey, []);
                 }
-                dayMap.get(pt.dayKey).points.push(pt);
+                dayMap.get(dKey).push(pt);
             });
 
-            events.forEach(ev => {
-                if (!dayMap.has(ev.dayKey)) {
-                    dayMap.set(ev.dayKey, { dayKey: ev.dayKey, points: [], events: [] });
+            const dayKeys = Array.from(dayMap.keys()).sort();
+            const analyzedDays = [];
+            const allEvents = [];
+
+            let cumulativeTripMeters = 0;
+            let nextCheckpointMeters = stepMeters;
+            let checkpointCount = 0;
+            let totalStopSecAll = 0;
+            let totalDurationSecAll = 0;
+
+            dayKeys.forEach((dayKey, idx) => {
+                const dayPts = dayMap.get(dayKey);
+                const dayIndex = idx + 1;
+                const dayLabel = formatDayHeader(dayKey, dayIndex);
+                const dayColor = DAY_COLORS[idx % DAY_COLORS.length];
+
+                let dayMeters = 0;
+                const dayEvents = [];
+
+                // Durata della giornata (da primo all'ultimo timestamp del giorno)
+                let dayDurationSec = 0;
+                const validTimes = dayPts.map(p => p.timeMs).filter(t => typeof t === 'number' && !Number.isNaN(t));
+                if (validTimes.length >= 2) {
+                    dayDurationSec = Math.max(0, (validTimes[validTimes.length - 1] - validTimes[0]) / 1000);
                 }
-                dayMap.get(ev.dayKey).events.push(ev);
+                totalDurationSecAll += dayDurationSec;
+
+                // Rilevamento soste all'interno del giorno
+                let anchorPt = dayPts[0];
+                let stopStartMs = dayPts[0].timeMs;
+                let stopEndMs = dayPts[0].timeMs;
+                let kmAtStopStart = cumulativeTripMeters / 1000;
+
+                const closeDayStopIfQualified = () => {
+                    if (typeof stopStartMs === 'number' && typeof stopEndMs === 'number') {
+                        const durSec = (stopEndMs - stopStartMs) / 1000;
+                        if (durSec >= minStopSec) {
+                            totalStopSecAll += durSec;
+                            const stopEv = {
+                                id: `stop-${dayKey}-${dayEvents.length + 1}`,
+                                type: 'stop',
+                                dayKey,
+                                dayIndex,
+                                dayLabel,
+                                title: `Sosta (${formatDuration(durSec)})`,
+                                startMs: stopStartMs,
+                                endMs: stopEndMs,
+                                durationSec: durSec,
+                                lat: anchorPt.lat,
+                                lon: anchorPt.lon,
+                                km: Math.round(kmAtStopStart * 10) / 10,
+                                sortOrder: stopStartMs
+                            };
+                            dayEvents.push(stopEv);
+                            allEvents.push(stopEv);
+                        }
+                    }
+                };
+
+                for (let i = 1; i < dayPts.length; i++) {
+                    const prev = dayPts[i - 1];
+                    const curr = dayPts[i];
+                    const segDist = haversineMeters(prev.lat, prev.lon, curr.lat, curr.lon);
+                    const distFromAnchor = haversineMeters(anchorPt.lat, anchorPt.lon, curr.lat, curr.lon);
+
+                    if (distFromAnchor <= stopRadiusM) {
+                        if (typeof curr.timeMs === 'number') {
+                            stopEndMs = curr.timeMs;
+                        }
+                    } else {
+                        closeDayStopIfQualified();
+                        anchorPt = curr;
+                        stopStartMs = curr.timeMs;
+                        stopEndMs = curr.timeMs;
+                        kmAtStopStart = cumulativeTripMeters / 1000;
+                    }
+
+                    // Assorbe micro-jitter da fermo sotto 4 m
+                    const effectiveSeg = (distFromAnchor <= stopRadiusM && segDist < 4) ? 0 : segDist;
+                    const prevTripCum = cumulativeTripMeters;
+                    cumulativeTripMeters += effectiveSeg;
+                    dayMeters += effectiveSeg;
+
+                    // Step chilometrici cumulativi sull'intero viaggio
+                    while (cumulativeTripMeters >= nextCheckpointMeters && effectiveSeg > 0) {
+                        checkpointCount += 1;
+                        const kmMark = Math.round((nextCheckpointMeters / 1000) * 10) / 10;
+                        const frac = (nextCheckpointMeters - prevTripCum) / effectiveSeg;
+                        const interp = interpolateSegment(prev, curr, frac);
+
+                        const kmEv = {
+                            id: `km-${checkpointCount}`,
+                            type: 'km',
+                            dayKey,
+                            dayIndex,
+                            dayLabel,
+                            title: `Step ${kmMark.toFixed(1).replace('.', ',')} km`,
+                            startMs: interp.timeMs,
+                            endMs: interp.timeMs,
+                            durationSec: 0,
+                            lat: interp.lat,
+                            lon: interp.lon,
+                            km: kmMark,
+                            sortOrder: (typeof interp.timeMs === 'number') ? interp.timeMs : nextCheckpointMeters
+                        };
+                        dayEvents.push(kmEv);
+                        allEvents.push(kmEv);
+
+                        nextCheckpointMeters += stepMeters;
+                    }
+                }
+
+                closeDayStopIfQualified();
+
+                dayEvents.sort((a, b) => (a.sortOrder || 0) - (b.sortOrder || 0));
+
+                const dayStops = dayEvents.filter(e => e.type === 'stop');
+                const dayStopTimeSec = dayStops.reduce((acc, s) => acc + (s.durationSec || 0), 0);
+
+                analyzedDays.push({
+                    dayKey,
+                    dayIndex,
+                    label: dayLabel,
+                    color: dayColor,
+                    points: dayPts,
+                    events: dayEvents,
+                    distanceKm: Math.round((dayMeters / 1000) * 10) / 10,
+                    durationSec: dayDurationSec,
+                    stopCount: dayStops.length,
+                    stopTimeSec: dayStopTimeSec,
+                    startPt: dayPts[0] || null,
+                    endPt: dayPts[dayPts.length - 1] || null
+                });
             });
 
-            const days = [];
-            let dIdx = 0;
-            for (const [dKey, group] of dayMap.entries()) {
-                let dMeters = 0;
-                for (let j = 1; j < group.points.length; j++) {
-                    const pPrev = group.points[j - 1];
-                    const pCurr = group.points[j];
-                    const d = haversineMeters(pPrev.lat, pPrev.lon, pCurr.lat, pCurr.lon);
-                    dMeters += d < jitterMinM ? 0 : d;
-                }
+            allEvents.sort((a, b) => (a.sortOrder || 0) - (b.sortOrder || 0));
 
-                const dTimes = group.points.map(p => p.timeMs).filter(t => typeof t === 'number' && !Number.isNaN(t));
-                const dDurationSec = dTimes.length >= 2 ? Math.max(0, (dTimes[dTimes.length - 1] - dTimes[0]) / 1000) : 0;
+            state.days = analyzedDays;
+            state.events = allEvents;
+            state.totalDistanceKm = Math.round((cumulativeTripMeters / 1000) * 10) / 10;
+            state.totalDurationSec = totalDurationSecAll;
 
-                const dStops = group.events.filter(e => e.type === 'stop');
-                const dStopSec = dStops.reduce((acc, s) => acc + (s.durationSec || 0), 0);
-
-                const firstPt = group.points[0];
-                const lastPt = group.points[group.points.length - 1];
-                const label = formatDayLabel(dKey, dIdx);
-
-                group.events.forEach(e => {
-                    e.dayLabel = label;
-                    e.dayShort = label.replace(/^Giorno \d+ · /, '');
-                });
-
-                days.push({
-                    dayKey: dKey,
-                    dayNumber: dIdx + 1,
-                    label,
-                    color: DAY_COLORS[dIdx % DAY_COLORS.length],
-                    points: group.points,
-                    events: group.events,
-                    distanceKm: Math.round((dMeters / 1000) * 100) / 100,
-                    durationSec: dDurationSec,
-                    stopCount: dStops.length,
-                    stopDurationSec: dStopSec,
-                    startTimeMs: firstPt ? firstPt.timeMs : null,
-                    endTimeMs: lastPt ? lastPt.timeMs : null,
-                    startLat: firstPt ? firstPt.lat : null,
-                    startLon: firstPt ? firstPt.lon : null,
-                    endLat: lastPt ? lastPt.lat : null,
-                    endLon: lastPt ? lastPt.lon : null,
-                    startPlace: firstPt ? getPlaceLabel(firstPt.lat, firstPt.lon, firstPt.place) : '',
-                    endPlace: lastPt ? getPlaceLabel(lastPt.lat, lastPt.lon, lastPt.place) : '',
-                    note: state.dailyNotes[dKey] || ''
-                });
-                dIdx += 1;
+            if (state.selectedDayKey !== 'all' && !state.days.some(d => d.dayKey === state.selectedDayKey)) {
+                state.selectedDayKey = 'all';
             }
 
-            if (state.selectedDay !== 'all' && !days.some(d => d.dayKey === state.selectedDay)) {
-                state.selectedDay = 'all';
-            }
-
-            state.points = sortedPts;
-            state.events = events;
-            state.days = days;
-            state.totalDistanceKm = Math.round((cumulativeMeters / 1000) * 100) / 100;
-            state.totalDurationSec = totalDurationSec;
-
+            updateDaySelectorOptions();
             updateUI();
             renderMap();
+            scheduleGeocodingForCurrentData();
         }
 
         /**
-         * Aggiorna selettore giorni, KPI, stato pulsanti di export, note giornaliere ed elenco eventi
+         * =========================================================================
+         * AGGIORNAMENTO INTERFACCIA (KPI, LISTA EVENTI, CARD GIORNI)
+         * =========================================================================
          */
-        function updateUI() {
-            // Aggiorna dropdown filtro giorno
-            const prevDay = state.selectedDay;
-            ui.dayFilterSelect.innerHTML = '<option value="all">Tutti i giorni</option>';
+        function updateDaySelectorOptions() {
+            const currentVal = state.selectedDayKey;
+            ui.dayFilterSelect.innerHTML = `<option value="all">Tutti i giorni (${state.days.length})</option>`;
             state.days.forEach(d => {
                 const opt = document.createElement('option');
                 opt.value = d.dayKey;
                 opt.textContent = `${d.label} (${d.distanceKm.toFixed(1).replace('.', ',')} km)`;
                 ui.dayFilterSelect.appendChild(opt);
             });
-            ui.dayFilterSelect.value = state.days.some(d => d.dayKey === prevDay) ? prevDay : 'all';
-            state.selectedDay = ui.dayFilterSelect.value;
+            ui.dayFilterSelect.value = currentVal;
+        }
 
-            const activeDayObj = state.selectedDay === 'all'
-                ? null
-                : state.days.find(d => d.dayKey === state.selectedDay);
+        function updateUI() {
+            const visibleDays = getVisibleDays();
+            const visibleEvents = getVisibleEvents();
 
-            const scopedEvents = activeDayObj ? activeDayObj.events : state.events;
-            const stops = scopedEvents.filter(e => e.type === 'stop');
-            const steps = scopedEvents.filter(e => e.type === 'km');
+            const distKm = state.selectedDayKey === 'all'
+                ? state.totalDistanceKm
+                : visibleDays.reduce((s, d) => s + d.distanceKm, 0);
 
-            const distKm = activeDayObj ? activeDayObj.distanceKm : state.totalDistanceKm;
-            const durSec = activeDayObj ? activeDayObj.durationSec : state.totalDurationSec;
-            const stopSec = activeDayObj
-                ? activeDayObj.stopDurationSec
-                : stops.reduce((sum, s) => sum + (s.durationSec || 0), 0);
+            const durSec = state.selectedDayKey === 'all'
+                ? state.totalDurationSec
+                : visibleDays.reduce((s, d) => s + d.durationSec, 0);
+
+            const stops = visibleEvents.filter(e => e.type === 'stop');
+            const steps = visibleEvents.filter(e => e.type === 'km');
+            const stopTimeSec = stops.reduce((s, e) => s + (e.durationSec || 0), 0);
 
             ui.kpiDistance.textContent = `${distKm.toFixed(1).replace('.', ',')} km`;
             ui.kpiTotalTime.textContent = formatDuration(durSec);
             ui.kpiStops.textContent = String(stops.length);
-            ui.kpiStopTime.textContent = formatDuration(stopSec);
+            ui.kpiStopTime.textContent = formatDuration(stopTimeSec);
 
-            const hasData = state.points.length > 0 || state.events.length > 0;
+            const hasData = state.rawPoints.length > 0;
             ui.btnExportPdf.disabled = !hasData;
             ui.btnExportDoc.disabled = !hasData;
             ui.btnExportCsv.disabled = !hasData;
             ui.btnExportJson.disabled = !hasData;
 
-            if (state.points.length > 0) {
+            if (hasData) {
+                ui.btnClear.classList.remove('hidden');
                 ui.analysisInfo.textContent =
-                    `Giorni: ${state.days.length} · Punti: ${state.points.length} · Soste: ${stops.length} · Step km: ${steps.length}`;
+                    `Giorni: ${state.days.length} · Punti GPS: ${state.rawPoints.length} · Soste: ${state.events.filter(e => e.type === 'stop').length} · Step km: ${state.events.filter(e => e.type === 'km').length}`;
+            } else {
+                ui.btnClear.classList.add('hidden');
+                ui.analysisInfo.textContent = 'Trascina qui uno o più file GPX oppure premi "Carica Esempio (2 giorni)".';
             }
 
-            renderDailyNotesCards();
             renderEventsList();
+            renderDaysSection();
         }
 
-        /**
-         * Renderizza le schede editabili "Note del giorno" per ogni giornata
-         */
-        function renderDailyNotesCards() {
-            ui.daysCountBadge.textContent = `${state.days.length} ${state.days.length === 1 ? 'giorno' : 'giorni'}`;
-
-            if (!state.days.length) {
-                ui.dailyNotesContainer.innerHTML = `
-                    <div class="col-span-full text-center py-6 text-xs text-slate-500 bg-slate-950/50 rounded-2xl border border-slate-800/70">
-                        Carica una traccia per generare automaticamente le schede note di ogni giorno.
-                    </div>
-                `;
-                return;
-            }
-
-            ui.dailyNotesContainer.innerHTML = '';
-
-            state.days.forEach(day => {
-                const card = document.createElement('div');
-                card.className = 'bg-slate-950/85 border border-slate-800 rounded-2xl p-3.5 space-y-2.5';
-
-                const startStr = day.startPlace ? ` · ${day.startPlace}` : '';
-                const endStr = day.endPlace ? ` → ${day.endPlace}` : '';
-
-                card.innerHTML = `
-                    <div class="flex items-center justify-between gap-2">
-                        <div class="flex items-center gap-2 min-w-0">
-                            <span class="w-3 h-3 rounded-full shrink-0" style="background-color:${day.color}"></span>
-                            <h3 class="text-xs sm:text-sm font-bold text-white truncate">${day.label}</h3>
-                        </div>
-                        <span class="text-[11px] font-mono text-slate-400 shrink-0">${day.distanceKm.toFixed(1).replace('.', ',')} km</span>
-                    </div>
-                    <div class="text-[11px] text-slate-400 truncate">
-                        Partenza: ${formatTimeOnly(day.startTimeMs)}${startStr}${endStr}
-                    </div>
-                    <textarea
-                        rows="2"
-                        data-day-key="${day.dayKey}"
-                        placeholder="Scrivi qui le note di questo giorno (es. area sosta, meteo, tappe, ricordi)..."
-                        class="daily-note-input w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs sm:text-sm text-slate-100 placeholder-slate-500 focus:outline-none focus:border-sky-400 resize-y"
-                    ></textarea>
-                `;
-
-                const textarea = card.querySelector('.daily-note-input');
-                textarea.value = state.dailyNotes[day.dayKey] || '';
-                textarea.addEventListener('input', (e) => {
-                    const val = e.target.value;
-                    state.dailyNotes[day.dayKey] = val;
-                    day.note = val;
-                });
-
-                ui.dailyNotesContainer.appendChild(card);
-            });
-        }
-
-        /**
-         * Renderizza la tabella/elenco filtrabile degli eventi
-         */
         function renderEventsList() {
-            const baseEvents = getVisibleEvents();
-            const filtered = baseEvents.filter(ev => {
+            const visibleEvents = getVisibleEvents().filter(ev => {
                 if (state.activeFilter === 'all') return true;
                 return ev.type === state.activeFilter;
             });
 
-            if (filtered.length === 0) {
+            if (visibleEvents.length === 0) {
                 ui.eventsContainer.innerHTML = `
                     <div class="text-center py-10 text-xs text-slate-500">
-                        ${state.points.length === 0
-                            ? 'Nessun evento disponibile. Carica una o più tracce oppure premi "Carica esempio (2 gg)".'
+                        ${state.rawPoints.length === 0
+                            ? 'Nessun evento disponibile. Carica una o più tracce oppure premi "Carica Esempio (2 giorni)".'
                             : 'Nessun evento per il filtro selezionato.'}
                     </div>
                 `;
@@ -1467,30 +1697,34 @@
 
             ui.eventsContainer.innerHTML = '';
 
-            filtered.forEach(ev => {
+            visibleEvents.forEach(ev => {
                 const isStop = ev.type === 'stop';
+                const loc = getLocationDisplay(ev.lat, ev.lon);
+                const locColorClass = loc.status === 'ok'
+                    ? 'text-sky-300 font-semibold'
+                    : (loc.status === 'loading' ? 'text-amber-300 italic' : 'text-slate-300');
+
                 const btn = document.createElement('button');
                 btn.type = 'button';
-                btn.className = 'w-full text-left rounded-2xl p-3 bg-slate-950/85 hover:bg-slate-800/80 border border-slate-800 transition flex items-start justify-between gap-3';
+                btn.className = 'w-full text-left rounded-2xl p-3 bg-slate-950/85 hover:bg-slate-800/85 border border-slate-800 transition flex items-start justify-between gap-3';
 
                 const badge = isStop
                     ? '<span class="inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-bold uppercase bg-amber-500/20 text-amber-300 border border-amber-500/30">Sosta</span>'
                     : '<span class="inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-bold uppercase bg-sky-500/20 text-sky-300 border border-sky-500/30">Step km</span>';
 
-                const placeText = getPlaceLabel(ev.lat, ev.lon, ev.place);
-                const details = isStop
+                const timingHtml = isStop
                     ? `Durata: <strong class="text-amber-300">${formatDuration(ev.durationSec)}</strong> · ${formatTimeOnly(ev.startMs)} → ${formatTimeOnly(ev.endMs)}`
-                    : `Data/Ora stimata: <strong class="text-slate-200">${formatDateTime(ev.startMs)}</strong>`;
+                    : `Data/Ora: <strong class="text-slate-200">${formatDateTime(ev.startMs)}</strong>`;
 
                 btn.innerHTML = `
                     <div class="space-y-1 min-w-0">
                         <div class="flex items-center gap-2 flex-wrap">
                             ${badge}
-                            <span class="text-xs sm:text-sm font-bold text-white truncate">${ev.title}</span>
-                            <span class="text-[10px] text-slate-400">${ev.dayShort || ''}</span>
+                            <span class="text-xs sm:text-sm font-bold text-white">${escapeHtml(ev.title)}</span>
                         </div>
-                        <div class="text-[11px] text-slate-400">${details}</div>
-                        <div class="text-[11px] text-indigo-300 truncate">${placeText}</div>
+                        <div class="text-[11px] text-slate-400">${escapeHtml(ev.dayLabel)}</div>
+                        <div class="text-[11px] text-slate-300">${timingHtml}</div>
+                        <div class="text-[11px] ${locColorClass} truncate">${escapeHtml(loc.text)}</div>
                         <div class="text-[10px] font-mono text-slate-500">${ev.lat.toFixed(5)}, ${ev.lon.toFixed(5)}</div>
                     </div>
                     <div class="text-right shrink-0 font-mono">
@@ -1506,519 +1740,513 @@
                             ev._marker.openPopup();
                         }
                     }
-                    showToast(`${ev.title} (${ev.km.toFixed(1).replace('.', ',')} km)`);
+                    showToast(`Centrato su ${ev.title}`);
                 });
 
                 ui.eventsContainer.appendChild(btn);
             });
         }
 
-        function escapeHtml(str) {
-            return String(str || '')
-                .replace(/&/g, '&amp;')
-                .replace(/</g, '&lt;')
-                .replace(/>/g, '&gt;')
-                .replace(/"/g, '&quot;');
-        }
-
-        /**
-         * Genera e scarica il Diario di Viaggio in formato Word (.doc) con UTF-8 BOM e tabelle per giorno
-         */
-        function exportWordDiary() {
-            if (!state.days.length && !state.events.length) {
-                showToast('Nessun dato per il diario Word');
+        function renderDaysSection() {
+            if (state.days.length === 0) {
+                ui.daysSection.classList.add('hidden');
                 return;
             }
 
-            const tripTitle = (ui.tripTitleInput.value || state.trackName || 'Diario di Viaggio in Camper').trim();
-            const slug = tripTitle.replace(/[^a-zA-Z0-9_-]+/g, '_').toLowerCase() || 'diario-viaggio';
+            ui.daysSection.classList.remove('hidden');
+            ui.daysCountBadge.textContent = `${state.days.length} ${state.days.length === 1 ? 'giorno' : 'giorni'}`;
+
+            // Evita di ricreare le textarea se l'utente sta scrivendo dentro una di esse
+            const activeEl = document.activeElement;
+            const isEditingNote = activeEl && activeEl.classList && activeEl.classList.contains('day-note-textarea');
+
+            if (isEditingNote) {
+                // Aggiorna solo le righe delle località nelle card esistenti
+                state.days.forEach(day => {
+                    const subEl = document.getElementById(`day-route-summary-${day.dayKey}`);
+                    if (subEl && day.startPt && day.endPt) {
+                        const startLoc = getLocationDisplay(day.startPt.lat, day.startPt.lon).text;
+                        const endLoc = getLocationDisplay(day.endPt.lat, day.endPt.lon).text;
+                        subEl.textContent = `Partenza: ${formatTimeOnly(day.startPt.timeMs)} · ${startLoc} → ${endLoc}`;
+                    }
+                });
+                return;
+            }
+
+            ui.daysContainer.innerHTML = '';
+
+            state.days.forEach(day => {
+                const startLoc = day.startPt ? getLocationDisplay(day.startPt.lat, day.startPt.lon).text : 'n/d';
+                const endLoc = day.endPt ? getLocationDisplay(day.endPt.lat, day.endPt.lon).text : 'n/d';
+                const startTime = day.startPt ? formatTimeOnly(day.startPt.timeMs) : '--:--';
+                const noteValue = state.dayNotes[day.dayKey] || '';
+
+                const card = document.createElement('div');
+                card.className = 'bg-slate-950/85 border border-slate-800 rounded-2xl p-4 space-y-2.5';
+                card.innerHTML = `
+                    <div class="flex items-center justify-between gap-2">
+                        <div class="flex items-center gap-2 min-w-0">
+                            <span class="w-3 h-3 rounded-full shrink-0" style="background-color:${day.color}"></span>
+                            <h3 class="text-xs sm:text-sm font-bold text-white truncate">${escapeHtml(day.label)}</h3>
+                        </div>
+                        <span class="text-xs font-mono font-bold text-slate-300 shrink-0">
+                            ${day.distanceKm.toFixed(1).replace('.', ',')} km · ${day.stopCount} soste
+                        </span>
+                    </div>
+                    <p id="day-route-summary-${day.dayKey}" class="text-[11px] text-sky-300/90 leading-relaxed">
+                        Partenza: ${startTime} · ${escapeHtml(startLoc)} → ${escapeHtml(endLoc)}
+                    </p>
+                    <textarea
+                        data-day-key="${day.dayKey}"
+                        rows="2"
+                        placeholder="Scrivi qui le note di questo giorno (es. area sosta, ristorante, meteo, tappe)..."
+                        class="day-note-textarea w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs text-slate-100 placeholder-slate-500 focus:outline-none focus:border-sky-400"
+                    >${escapeHtml(noteValue)}</textarea>
+                `;
+
+                const textarea = card.querySelector('textarea');
+                textarea.addEventListener('input', (e) => {
+                    state.dayNotes[day.dayKey] = e.target.value;
+                    saveJsonStorage(STORAGE_KEYS.dayNotes, state.dayNotes);
+                });
+
+                ui.daysContainer.appendChild(card);
+            });
+        }
+
+        /**
+         * =========================================================================
+         * ESPORTAZIONE COMPLETA: PDF, WORD (.doc), CSV, JSON
+         * =========================================================================
+         */
+        function getTripTitle() {
+            const val = (ui.tripTitleInput.value || '').trim();
+            return val || 'Diario di Viaggio in Camper';
+        }
+
+        function triggerDownload(blob, filename) {
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = filename;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            setTimeout(() => URL.revokeObjectURL(url), 1500);
+        }
+
+        function sanitizeSlug(str) {
+            return String(str || 'diario-viaggio')
+                .toLowerCase()
+                .replace(/[^a-z0-9]+/g, '-')
+                .replace(/^-+|-+$/g, '') || 'diario-viaggio';
+        }
+
+        function exportToWordDoc() {
+            const title = getTripTitle();
             const totalStops = state.events.filter(e => e.type === 'stop').length;
             const totalStopSec = state.events.filter(e => e.type === 'stop').reduce((s, e) => s + (e.durationSec || 0), 0);
 
-            const daysHtml = state.days.map(day => {
-                const startPlace = getPlaceLabel(day.startLat, day.startLon, day.startPlace);
-                const endPlace = getPlaceLabel(day.endLat, day.endLon, day.endPlace);
-                const noteText = (state.dailyNotes[day.dayKey] || day.note || '').trim();
+            let daysHtml = '';
+            state.days.forEach(day => {
+                const startLoc = day.startPt ? getLocationDisplay(day.startPt.lat, day.startPt.lon).text : 'n/d';
+                const endLoc = day.endPt ? getLocationDisplay(day.endPt.lat, day.endPt.lon).text : 'n/d';
+                const note = (state.dayNotes[day.dayKey] || '').trim();
 
-                const rowsHtml = day.events.map(ev => {
-                    const isStop = ev.type === 'stop';
-                    const typeLabel = isStop ? 'Sosta' : 'Step km';
-                    const timeRange = isStop
-                        ? `${formatDateTime(ev.startMs)} — ${formatTimeOnly(ev.endMs)} (${formatDuration(ev.durationSec)})`
-                        : formatDateTime(ev.startMs);
-                    const posLabel = `${getPlaceLabel(ev.lat, ev.lon, ev.place)} (${ev.lat.toFixed(5)}, ${ev.lon.toFixed(5)})`;
+                const rowsHtml = day.events.length === 0
+                    ? `<tr><td colspan="5" style="padding:8px;color:#64748b;">Nessuna sosta rilevante o step chilometrico in questa giornata.</td></tr>`
+                    : day.events.map(ev => {
+                        const loc = getLocationDisplay(ev.lat, ev.lon).text;
+                        const tipoLabel = ev.type === 'stop' ? 'Sosta' : 'Step km';
+                        const orario = ev.type === 'stop'
+                            ? `${formatTimeOnly(ev.startMs)} - ${formatTimeOnly(ev.endMs)} (${formatDuration(ev.durationSec)})`
+                            : formatTimeOnly(ev.startMs);
+                        return `
+                            <tr>
+                                <td style="border:1px solid #cbd5e1;padding:6px 8px;font-weight:bold;">${escapeHtml(tipoLabel)}</td>
+                                <td style="border:1px solid #cbd5e1;padding:6px 8px;">${escapeHtml(ev.title)}</td>
+                                <td style="border:1px solid #cbd5e1;padding:6px 8px;">${escapeHtml(orario)}</td>
+                                <td style="border:1px solid #cbd5e1;padding:6px 8px;">${escapeHtml(loc)}<br><span style="font-size:10px;color:#64748b;">${ev.lat.toFixed(5)}, ${ev.lon.toFixed(5)}</span></td>
+                                <td style="border:1px solid #cbd5e1;padding:6px 8px;text-align:right;">${ev.km.toFixed(1).replace('.', ',')} km</td>
+                            </tr>
+                        `;
+                    }).join('');
 
-                    return `
-                        <tr>
-                            <td style="border:1px solid #cbd5e1;padding:6px 8px;">${escapeHtml(typeLabel)}</td>
-                            <td style="border:1px solid #cbd5e1;padding:6px 8px;">${escapeHtml(ev.title)}</td>
-                            <td style="border:1px solid #cbd5e1;padding:6px 8px;">${escapeHtml(timeRange)}</td>
-                            <td style="border:1px solid #cbd5e1;padding:6px 8px;">${escapeHtml(posLabel)}</td>
-                            <td style="border:1px solid #cbd5e1;padding:6px 8px;text-align:right;">${ev.km.toFixed(1).replace('.', ',')} km</td>
-                        </tr>
-                    `;
-                }).join('');
-
-                const tableBlock = day.events.length
-                    ? `
-                        <table style="width:100%;border-collapse:collapse;margin-top:8px;font-size:10.5pt;">
+                daysHtml += `
+                    <div style="margin-top:22px;page-break-inside:avoid;">
+                        <h2 style="color:#0f172a;border-bottom:2px solid #0284c7;padding-bottom:4px;margin-bottom:8px;font-size:16px;">
+                            ${escapeHtml(day.label)} — ${day.distanceKm.toFixed(1).replace('.', ',')} km
+                        </h2>
+                        <p style="margin:4px 0 8px 0;font-size:12px;color:#334155;">
+                            <strong>Partenza:</strong> ${day.startPt ? formatTimeOnly(day.startPt.timeMs) : '--:--'} (${escapeHtml(startLoc)}) &nbsp;|&nbsp;
+                            <strong>Arrivo:</strong> ${day.endPt ? formatTimeOnly(day.endPt.timeMs) : '--:--'} (${escapeHtml(endLoc)}) &nbsp;|&nbsp;
+                            <strong>Durata:</strong> ${formatDuration(day.durationSec)}
+                        </p>
+                        ${note ? `<div style="background:#f1f5f9;border-left:4px solid #0284c7;padding:8px 10px;margin-bottom:10px;font-size:12px;"><strong>Note del giorno:</strong> ${escapeHtml(note).replace(/\n/g, '<br>')}</div>` : ''}
+                        <table style="width:100%;border-collapse:collapse;font-size:12px;">
                             <thead>
-                                <tr style="background:#f1f5f9;">
+                                <tr style="background:#e2e8f0;">
                                     <th style="border:1px solid #cbd5e1;padding:6px 8px;text-align:left;">Tipo</th>
                                     <th style="border:1px solid #cbd5e1;padding:6px 8px;text-align:left;">Evento</th>
-                                    <th style="border:1px solid #cbd5e1;padding:6px 8px;text-align:left;">Data e Ora</th>
-                                    <th style="border:1px solid #cbd5e1;padding:6px 8px;text-align:left;">Posizione / Coordinate</th>
-                                    <th style="border:1px solid #cbd5e1;padding:6px 8px;text-align:right;">Progressivo</th>
+                                    <th style="border:1px solid #cbd5e1;padding:6px 8px;text-align:left;">Orario / Durata</th>
+                                    <th style="border:1px solid #cbd5e1;padding:6px 8px;text-align:left;">Località / Coordinate</th>
+                                    <th style="border:1px solid #cbd5e1;padding:6px 8px;text-align:right;">Km</th>
                                 </tr>
                             </thead>
                             <tbody>${rowsHtml}</tbody>
                         </table>
-                    `
-                    : `<p style="color:#64748b;font-style:italic;margin:6px 0;">Nessuna sosta o step chilometrico registrato in questo giorno.</p>`;
-
-                return `
-                    <div style="margin-top:22px;page-break-inside:avoid;">
-                        <h2 style="font-size:14pt;color:#0f172a;border-bottom:2px solid #0284c7;padding-bottom:4px;margin-bottom:8px;">
-                            ${escapeHtml(day.label)}
-                        </h2>
-                        <p style="margin:4px 0;font-size:10.5pt;color:#334155;">
-                            <strong>Distanza:</strong> ${day.distanceKm.toFixed(1).replace('.', ',')} km ·
-                            <strong>Durata:</strong> ${formatDuration(day.durationSec)} ·
-                            <strong>Soste:</strong> ${day.stopCount} (${formatDuration(day.stopDurationSec)})
-                        </p>
-                        <p style="margin:4px 0;font-size:10.5pt;color:#334155;">
-                            <strong>Partenza:</strong> ${formatDateTime(day.startTimeMs)} — ${escapeHtml(startPlace)}<br>
-                            <strong>Arrivo:</strong> ${formatDateTime(day.endTimeMs)} — ${escapeHtml(endPlace)}
-                        </p>
-                        <div style="background:#f8fafc;border-left:4px solid #0284c7;padding:8px 12px;margin:10px 0;font-size:10.5pt;">
-                            <strong>Note del giorno:</strong><br>
-                            ${noteText ? escapeHtml(noteText).replace(/\n/g, '<br>') : '<span style="color:#94a3b8;">Nessuna nota inserita.</span>'}
-                        </div>
-                        ${tableBlock}
                     </div>
                 `;
-            }).join('');
+            });
 
-            const htmlDoc = `
+            const docContent = `
                 <html xmlns:o="urn:schemas-microsoft-com:office:office"
                       xmlns:w="urn:schemas-microsoft-com:office:word"
                       xmlns="http://www.w3.org/TR/REC-html40">
                 <head>
                     <meta charset="utf-8">
-                    <title>${escapeHtml(tripTitle)}</title>
+                    <title>${escapeHtml(title)}</title>
                 </head>
-                <body style="font-family:Calibri,Arial,sans-serif;color:#0f172a;line-height:1.45;margin:24px;">
-                    <h1 style="font-size:20pt;margin-bottom:4px;color:#0f172a;">${escapeHtml(tripTitle)}</h1>
-                    <p style="color:#475569;font-size:10.5pt;margin-top:0;">
-                        Generato il ${escapeHtml(new Date().toLocaleString('it-IT'))} ·
-                        <strong>Totale km:</strong> ${state.totalDistanceKm.toFixed(1).replace('.', ',')} km ·
-                        <strong>Durata totale:</strong> ${formatDuration(state.totalDurationSec)} ·
-                        <strong>Soste:</strong> ${totalStops} (${formatDuration(totalStopSec)})
+                <body style="font-family:Arial,Helvetica,sans-serif;color:#1e293b;line-height:1.45;">
+                    <h1 style="color:#0f172a;margin-bottom:4px;">${escapeHtml(title)}</h1>
+                    <p style="color:#64748b;font-size:12px;margin-top:0;">
+                        Generato il ${new Date().toLocaleDateString('it-IT')} · Tracce: ${escapeHtml(state.sourceNames.join(', '))}
                     </p>
+                    <table style="width:100%;border-collapse:collapse;margin:14px 0;background:#f8fafc;">
+                        <tr>
+                            <td style="border:1px solid #cbd5e1;padding:8px;"><strong>Distanza Totale:</strong> ${state.totalDistanceKm.toFixed(1).replace('.', ',')} km</td>
+                            <td style="border:1px solid #cbd5e1;padding:8px;"><strong>Durata Totale:</strong> ${formatDuration(state.totalDurationSec)}</td>
+                            <td style="border:1px solid #cbd5e1;padding:8px;"><strong>Soste:</strong> ${totalStops} (${formatDuration(totalStopSec)})</td>
+                            <td style="border:1px solid #cbd5e1;padding:8px;"><strong>Giorni:</strong> ${state.days.length}</td>
+                        </tr>
+                    </table>
                     ${daysHtml}
                 </body>
                 </html>
             `;
 
-            const bom = '\uFEFF';
-            const blob = new Blob([bom, htmlDoc], { type: 'application/msword;charset=utf-8' });
-            triggerDownload(blob, `${slug}-diario.doc`);
-            showToast('Diario Word (.doc) esportato');
+            const blob = new Blob(['\ufeff', docContent], { type: 'application/msword;charset=utf-8' });
+            triggerDownload(blob, `${sanitizeSlug(title)}.doc`);
+            showToast('Diario Word (.doc) scaricato');
         }
 
-        /**
-         * Genera e scarica il Diario di Viaggio in PDF tramite jsPDF
-         */
-        function exportPdfDiary() {
-            if (!state.days.length && !state.events.length) {
-                showToast('Nessun dato per il diario PDF');
-                return;
-            }
+        function exportToPdf() {
+            const title = getTripTitle();
+            const totalStops = state.events.filter(e => e.type === 'stop').length;
+            const totalStopSec = state.events.filter(e => e.type === 'stop').reduce((s, e) => s + (e.durationSec || 0), 0);
 
-            const jsPdfLib = window.jspdf && window.jspdf.jsPDF ? window.jspdf.jsPDF : null;
-            if (!jsPdfLib) {
-                showToast('Libreria PDF non disponibile; usa Esporta Diario Word (.doc)');
-                return;
-            }
+            if (window.jspdf && window.jspdf.jsPDF) {
+                try {
+                    const { jsPDF } = window.jspdf;
+                    const doc = new jsPDF({ unit: 'mm', format: 'a4' });
+                    const pageW = doc.internal.pageSize.getWidth();
+                    const margin = 14;
+                    const maxW = pageW - margin * 2;
+                    let y = 18;
 
-            try {
-                const doc = new jsPdfLib({ unit: 'pt', format: 'a4' });
-                const pageW = doc.internal.pageSize.getWidth();
-                const pageH = doc.internal.pageSize.getHeight();
-                const margin = 42;
-                const maxW = pageW - margin * 2;
-                let y = margin;
+                    const ensureSpace = (needed = 12) => {
+                        if (y + needed > 282) {
+                            doc.addPage();
+                            y = 18;
+                        }
+                    };
 
-                const ensureSpace = (neededH = 24) => {
-                    if (y + neededH > pageH - margin) {
-                        doc.addPage();
-                        y = margin;
-                    }
-                };
-
-                const tripTitle = (ui.tripTitleInput.value || state.trackName || 'Diario di Viaggio in Camper').trim();
-                const totalStops = state.events.filter(e => e.type === 'stop').length;
-                const totalStopSec = state.events.filter(e => e.type === 'stop').reduce((s, e) => s + (e.durationSec || 0), 0);
-
-                doc.setFont('helvetica', 'bold');
-                doc.setFontSize(17);
-                doc.setTextColor(15, 23, 42);
-                const titleLines = doc.splitTextToSize(tripTitle, maxW);
-                doc.text(titleLines, margin, y);
-                y += titleLines.length * 21 + 4;
-
-                doc.setFont('helvetica', 'normal');
-                doc.setFontSize(10);
-                doc.setTextColor(71, 85, 105);
-                const summaryLine = `Totale: ${state.totalDistanceKm.toFixed(1).replace('.', ',')} km · Durata: ${formatDuration(state.totalDurationSec)} · Soste: ${totalStops} (${formatDuration(totalStopSec)})`;
-                doc.text(summaryLine, margin, y);
-                y += 22;
-
-                state.days.forEach(day => {
-                    ensureSpace(70);
-
+                    // Intestazione
                     doc.setFont('helvetica', 'bold');
-                    doc.setFontSize(13);
-                    doc.setTextColor(2, 132, 199);
-                    doc.text(day.label, margin, y);
-                    y += 16;
+                    doc.setFontSize(17);
+                    doc.setTextColor(15, 23, 42);
+                    const titleLines = doc.splitTextToSize(title, maxW);
+                    doc.text(titleLines, margin, y);
+                    y += titleLines.length * 7 + 2;
 
                     doc.setFont('helvetica', 'normal');
                     doc.setFontSize(9.5);
-                    doc.setTextColor(30, 41, 59);
-                    const startPlace = getPlaceLabel(day.startLat, day.startLon, day.startPlace);
-                    const endPlace = getPlaceLabel(day.endLat, day.endLon, day.endPlace);
-
-                    const metaLines = doc.splitTextToSize(
-                        `${day.distanceKm.toFixed(1).replace('.', ',')} km · Durata: ${formatDuration(day.durationSec)} · Soste: ${day.stopCount} (${formatDuration(day.stopDurationSec)})`,
-                        maxW
+                    doc.setTextColor(100, 116, 139);
+                    doc.text(
+                        `Totale: ${state.totalDistanceKm.toFixed(1).replace('.', ',')} km  |  Durata: ${formatDuration(state.totalDurationSec)}  |  Soste: ${totalStops} (${formatDuration(totalStopSec)})  |  Giorni: ${state.days.length}`,
+                        margin,
+                        y
                     );
-                    doc.text(metaLines, margin, y);
-                    y += metaLines.length * 13;
+                    y += 8;
 
-                    const placeLines = doc.splitTextToSize(
-                        `Partenza: ${formatDateTime(day.startTimeMs)} (${startPlace})  ->  Arrivo: ${formatDateTime(day.endTimeMs)} (${endPlace})`,
-                        maxW
-                    );
-                    doc.text(placeLines, margin, y);
-                    y += placeLines.length * 13 + 4;
+                    state.days.forEach(day => {
+                        ensureSpace(24);
+                        doc.setDrawColor(2, 132, 199);
+                        doc.setLineWidth(0.5);
+                        doc.line(margin, y, pageW - margin, y);
+                        y += 6;
 
-                    const noteText = (state.dailyNotes[day.dayKey] || day.note || '').trim();
-                    if (noteText) {
-                        const noteLines = doc.splitTextToSize(`Note: ${noteText}`, maxW - 8);
-                        ensureSpace(noteLines.length * 12 + 10);
-                        doc.setFont('helvetica', 'italic');
+                        doc.setFont('helvetica', 'bold');
+                        doc.setFontSize(12);
+                        doc.setTextColor(15, 23, 42);
+                        doc.text(`${day.label} (${day.distanceKm.toFixed(1).replace('.', ',')} km)`, margin, y);
+                        y += 5.5;
+
+                        const startLoc = day.startPt ? getLocationDisplay(day.startPt.lat, day.startPt.lon).text : 'n/d';
+                        const endLoc = day.endPt ? getLocationDisplay(day.endPt.lat, day.endPt.lon).text : 'n/d';
+
+                        doc.setFont('helvetica', 'normal');
+                        doc.setFontSize(9.5);
                         doc.setTextColor(51, 65, 85);
-                        doc.text(noteLines, margin + 6, y);
-                        y += noteLines.length * 12 + 6;
-                    }
+                        const routeLine = `Partenza: ${day.startPt ? formatTimeOnly(day.startPt.timeMs) : '--:--'} (${startLoc}) -> Arrivo: ${day.endPt ? formatTimeOnly(day.endPt.timeMs) : '--:--'} (${endLoc})`;
+                        const routeLines = doc.splitTextToSize(routeLine, maxW);
+                        doc.text(routeLines, margin, y);
+                        y += routeLines.length * 4.5 + 2;
 
-                    doc.setFont('helvetica', 'normal');
-                    doc.setFontSize(9);
-                    doc.setTextColor(15, 23, 42);
+                        const note = (state.dayNotes[day.dayKey] || '').trim();
+                        if (note) {
+                            ensureSpace(12);
+                            doc.setFont('helvetica', 'italic');
+                            doc.setTextColor(30, 41, 59);
+                            const noteLines = doc.splitTextToSize(`Note: ${note}`, maxW);
+                            doc.text(noteLines, margin, y);
+                            y += noteLines.length * 4.5 + 2;
+                        }
 
-                    day.events.forEach(ev => {
-                        ensureSpace(16);
-                        const isStop = ev.type === 'stop';
-                        const timeTxt = isStop
-                            ? `${formatTimeOnly(ev.startMs)}-${formatTimeOnly(ev.endMs)} (${formatDuration(ev.durationSec)})`
-                            : formatTimeOnly(ev.startMs);
-                        const posTxt = getPlaceLabel(ev.lat, ev.lon, ev.place);
-                        const line = `• ${ev.title} | ${ev.km.toFixed(1).replace('.', ',')} km | ${timeTxt} | ${posTxt}`;
-                        const wrapped = doc.splitTextToSize(line, maxW - 8);
-                        doc.text(wrapped, margin + 8, y);
-                        y += wrapped.length * 12;
+                        if (day.events.length === 0) {
+                            doc.setFont('helvetica', 'normal');
+                            doc.setTextColor(100, 116, 139);
+                            doc.text('Nessuna sosta >= soglia o step chilometrico in questo giorno.', margin + 2, y);
+                            y += 6;
+                        } else {
+                            day.events.forEach(ev => {
+                                ensureSpace(12);
+                                const loc = getLocationDisplay(ev.lat, ev.lon).text;
+                                const timeStr = ev.type === 'stop'
+                                    ? `${formatTimeOnly(ev.startMs)}-${formatTimeOnly(ev.endMs)} (${formatDuration(ev.durationSec)})`
+                                    : formatTimeOnly(ev.startMs);
+
+                                doc.setFont('helvetica', 'bold');
+                                doc.setFontSize(9.5);
+                                doc.setTextColor(ev.type === 'stop' ? 180 : 2, ev.type === 'stop' ? 83 : 132, ev.type === 'stop' ? 9 : 199);
+                                doc.text(`• ${ev.title} [${ev.km.toFixed(1).replace('.', ',')} km]`, margin + 2, y);
+                                y += 4.3;
+
+                                doc.setFont('helvetica', 'normal');
+                                doc.setFontSize(9);
+                                doc.setTextColor(71, 85, 105);
+                                const detailLine = `  Orario: ${timeStr} | Località: ${loc} (${ev.lat.toFixed(4)}, ${ev.lon.toFixed(4)})`;
+                                const detailLines = doc.splitTextToSize(detailLine, maxW - 4);
+                                doc.text(detailLines, margin + 2, y);
+                                y += detailLines.length * 4.2 + 1.5;
+                            });
+                        }
+
+                        y += 3;
                     });
 
-                    y += 12;
-                });
+                    doc.save(`${sanitizeSlug(title)}.pdf`);
+                    showToast('Diario PDF scaricato');
+                    return;
+                } catch (err) {
+                    console.error('Errore jsPDF, uso fallback stampa:', err);
+                }
+            }
 
-                const slug = tripTitle.replace(/[^a-zA-Z0-9_-]+/g, '_').toLowerCase() || 'diario-viaggio';
-                doc.save(`${slug}-diario.pdf`);
-                showToast('Diario PDF scaricato');
-            } catch (err) {
-                console.error('Errore generazione PDF:', err);
-                showToast('Errore durante la creazione del PDF');
+            // Fallback finestra di stampa se jsPDF non disponibile
+            window.print();
+        }
+
+        function exportCsvOrJson(format) {
+            const slug = sanitizeSlug(getTripTitle());
+            if (format === 'json') {
+                const payload = {
+                    title: getTripTitle(),
+                    exportedAt: new Date().toISOString(),
+                    totalDistanceKm: state.totalDistanceKm,
+                    totalDurationSec: state.totalDurationSec,
+                    days: state.days.map(d => ({
+                        dayKey: d.dayKey,
+                        label: d.label,
+                        distanceKm: d.distanceKm,
+                        durationSec: d.durationSec,
+                        note: state.dayNotes[d.dayKey] || '',
+                        startLocation: d.startPt ? getLocationDisplay(d.startPt.lat, d.startPt.lon).text : null,
+                        endLocation: d.endPt ? getLocationDisplay(d.endPt.lat, d.endPt.lon).text : null
+                    })),
+                    events: state.events.map(({ _marker, ...rest }) => ({
+                        ...rest,
+                        location: getLocationDisplay(rest.lat, rest.lon).text,
+                        startIso: typeof rest.startMs === 'number' ? new Date(rest.startMs).toISOString() : null,
+                        endIso: typeof rest.endMs === 'number' ? new Date(rest.endMs).toISOString() : null
+                    }))
+                };
+                const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json;charset=utf-8' });
+                triggerDownload(blob, `${slug}.json`);
+                showToast('File JSON scaricato');
+            } else {
+                const headers = ['giorno', 'tipo', 'titolo', 'km', 'inizio', 'fine', 'durata_sec', 'localita', 'latitudine', 'longitudine'];
+                const rows = state.events.map(ev => [
+                    `"${ev.dayLabel.replace(/"/g, '""')}"`,
+                    ev.type,
+                    `"${ev.title.replace(/"/g, '""')}"`,
+                    ev.km.toFixed(2),
+                    `"${formatFullDateTime(ev.startMs)}"`,
+                    `"${formatFullDateTime(ev.endMs)}"`,
+                    Math.round(ev.durationSec || 0),
+                    `"${getLocationDisplay(ev.lat, ev.lon).text.replace(/"/g, '""')}"`,
+                    ev.lat.toFixed(6),
+                    ev.lon.toFixed(6)
+                ].join(';'));
+
+                const blob = new Blob([[headers.join(';'), ...rows].join('\n')], { type: 'text/csv;charset=utf-8' });
+                triggerDownload(blob, `${slug}.csv`);
+                showToast('File CSV scaricato');
             }
         }
 
         /**
-         * Esporta gli eventi in CSV o JSON
+         * =========================================================================
+         * TRACCIA DI ESEMPIO (2 GIORNI IN LOMBARDIA/PIEMONTE ~50 KM, 2 SOSTE)
+         * =========================================================================
          */
-        function exportData(format) {
-            if (!state.events.length && !state.points.length) {
-                showToast('Nessun dato da esportare');
+        function loadSampleTwoDays() {
+            const pts = [];
+
+            // Giorno 1: Lunedì 30 novembre 2026 — Milano Ovest -> Magenta (~25 km, 1 sosta di 6m12s)
+            const day1Start = new Date(2026, 10, 30, 9, 15, 0).getTime();
+            let t1 = day1Start;
+            const lat1A = 45.4654, lon1A = 9.1859; // Milano
+            const lat1B = 45.4304, lon1B = 8.8659; // Magenta
+
+            for (let i = 0; i <= 100; i++) {
+                const f = i / 100;
+                pts.push({
+                    lat: lat1A + (lat1B - lat1A) * f,
+                    lon: lon1A + (lon1B - lon1A) * f,
+                    timeMs: t1,
+                    sourceFile: 'esempio-giorno1.gpx'
+                });
+                t1 += 13000;
+            }
+
+            // Sosta 1 a Magenta (6 min 12 sec = 372 s)
+            for (let s = 1; s <= 31; s++) {
+                pts.push({
+                    lat: lat1B + Math.sin(s * 0.4) * 0.00003,
+                    lon: lon1B + Math.cos(s * 0.4) * 0.00003,
+                    timeMs: t1,
+                    sourceFile: 'esempio-giorno1.gpx'
+                });
+                t1 += 12000;
+            }
+
+            // Giorno 2: Martedì 1 dicembre 2026 — Trecate -> Vercelli (~24 km, 1 sosta di 5m12s)
+            const day2Start = new Date(2026, 11, 1, 10, 0, 0).getTime();
+            let t2 = day2Start;
+            const lat2A = 45.4224, lon2A = 8.8559; // Trecate / Ticino
+            const lat2B = 45.3324, lon2B = 8.5859; // Direzione Vercelli / Novara sud
+
+            for (let j = 0; j <= 100; j++) {
+                const f = j / 100;
+                pts.push({
+                    lat: lat2A + (lat2B - lat2A) * f,
+                    lon: lon2A + (lon2B - lon2A) * f,
+                    timeMs: t2,
+                    sourceFile: 'esempio-giorno2.gpx'
+                });
+                t2 += 14000;
+            }
+
+            // Sosta 2 (5 min 12 sec = 312 s)
+            for (let s = 1; s <= 26; s++) {
+                pts.push({
+                    lat: lat2B + Math.cos(s * 0.4) * 0.000025,
+                    lon: lon2B + Math.sin(s * 0.4) * 0.000025,
+                    timeMs: t2,
+                    sourceFile: 'esempio-giorno2.gpx'
+                });
+                t2 += 12000;
+            }
+
+            state.sourceNames = ['esempio-giorno1.gpx', 'esempio-giorno2.gpx'];
+            state.rawPoints = pts;
+            if (!ui.tripTitleInput.value.trim()) {
+                ui.tripTitleInput.value = 'Weekend Camper Lombardia — Piemonte (Esempio)';
+            }
+            ui.trackNameBadge.textContent = '2 tracce · Esempio 2 giorni';
+            runAnalysis();
+            showToast('Caricato esempio di 2 giorni (~50 km)');
+        }
+
+        /**
+         * =========================================================================
+         * CARICAMENTO MULTIPLO DI FILE
+         * =========================================================================
+         */
+        async function handleFiles(fileList) {
+            const files = Array.from(fileList || []);
+            if (files.length === 0) return;
+
+            let loadedFilesCount = 0;
+            const combinedPoints = [];
+            const names = [];
+
+            for (const file of files) {
+                try {
+                    const text = await file.text();
+                    const parsed = parseTrackFile(text, file.name);
+                    if (parsed.points && parsed.points.length > 0) {
+                        combinedPoints.push(...parsed.points);
+                        names.push(file.name);
+                        loadedFilesCount += 1;
+                    }
+                } catch (err) {
+                    console.warn(`Errore lettura ${file.name}:`, err);
+                }
+            }
+
+            if (combinedPoints.length < 2) {
+                showToast('Nessun punto GPS valido trovato nei file selezionati');
                 return;
             }
 
-            const titleVal = (ui.tripTitleInput.value || state.trackName || 'diario-camper').trim();
-            const slug = titleVal
-                .replace(/[^a-zA-Z0-9_-]+/g, '_')
-                .toLowerCase();
+            state.sourceNames = names;
+            state.rawPoints = combinedPoints;
+            ui.trackNameBadge.textContent = loadedFilesCount === 1
+                ? names[0]
+                : `${loadedFilesCount} tracce caricate`;
 
+            runAnalysis();
+            showToast(`Caricate ${loadedFilesCount} ${loadedFilesCount === 1 ? 'traccia' : 'tracce'} (${combinedPoints.length} punti)`);
+        }
+
+        function clearAllTracks() {
+            state.sourceNames = [];
+            state.rawPoints = [];
+            state.days = [];
+            state.events = [];
+            state.selectedDayKey = 'all';
+            ui.trackNameBadge.textContent = 'Nessuna traccia caricata';
+            runAnalysis();
+            showToast('Tracce rimosse');
+        }
+
+        // --- Collegamento Eventi DOM ---
+        ui.tripTitleInput.value = localStorage.getItem(STORAGE_KEYS.tripTitle) || '';
+        ui.tripTitleInput.addEventListener('input', (e) => {
             try {
-                if (format === 'json') {
-                    const payload = {
-                        tripTitle: titleVal,
-                        trackName: state.trackName,
-                        exportedAt: new Date().toISOString(),
-                        totalDistanceKm: state.totalDistanceKm,
-                        totalDurationSec: state.totalDurationSec,
-                        days: state.days.map(d => ({
-                            dayKey: d.dayKey,
-                            label: d.label,
-                            distanceKm: d.distanceKm,
-                            durationSec: d.durationSec,
-                            stopCount: d.stopCount,
-                            stopDurationSec: d.stopDurationSec,
-                            startPlace: d.startPlace,
-                            endPlace: d.endPlace,
-                            note: state.dailyNotes[d.dayKey] || ''
-                        })),
-                        events: state.events.map(({ _marker, ...rest }) => ({
-                            ...rest,
-                            place: getPlaceLabel(rest.lat, rest.lon, rest.place),
-                            startIso: typeof rest.startMs === 'number' ? new Date(rest.startMs).toISOString() : null,
-                            endIso: typeof rest.endMs === 'number' ? new Date(rest.endMs).toISOString() : null
-                        }))
-                    };
-                    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json;charset=utf-8' });
-                    triggerDownload(blob, `${slug}-diario.json`);
-                    showToast('Esportazione JSON pronta');
-                } else if (format === 'csv') {
-                    const headers = ['giorno', 'tipo', 'titolo', 'km', 'inizio', 'fine', 'durata_sec', 'localita', 'latitudine', 'longitudine'];
-                    const lines = state.events.map(ev => [
-                        `"${String(ev.dayShort || ev.dayKey || '').replace(/"/g, '""')}"`,
-                        ev.type,
-                        `"${String(ev.title).replace(/"/g, '""')}"`,
-                        ev.km.toFixed(2),
-                        `"${formatDateTime(ev.startMs)}"`,
-                        `"${formatDateTime(ev.endMs)}"`,
-                        Math.round(ev.durationSec || 0),
-                        `"${String(getPlaceLabel(ev.lat, ev.lon, ev.place)).replace(/"/g, '""')}"`,
-                        ev.lat.toFixed(6),
-                        ev.lon.toFixed(6)
-                    ].join(';'));
+                localStorage.setItem(STORAGE_KEYS.tripTitle, e.target.value);
+            } catch (_) {}
+        });
 
-                    const csvText = [headers.join(';'), ...lines].join('\n');
-                    const blob = new Blob([csvText], { type: 'text/csv;charset=utf-8' });
-                    triggerDownload(blob, `${slug}-diario.csv`);
-                    showToast('Esportazione CSV pronta');
-                }
-            } catch (err) {
-                console.error('Errore export:', err);
-                showToast('Errore durante l\'esportazione');
-            }
-        }
-
-        function triggerDownload(blob, filename) {
-            const url = URL.createObjectURL(blob);
-            const a = document.createElement('a');
-            a.href = url;
-            a.download = filename;
-            document.body.appendChild(a);
-            a.click();
-            document.body.removeChild(a);
-            setTimeout(() => URL.revokeObjectURL(url), 1200);
-        }
-
-        /**
-         * Carica una traccia realistica di ~50 km con due soste >= 4 minuti e step ogni 20 km
-         */
-        function loadSampleTrack() {
-            const baseTime = Date.now() - 3600 * 1000;
-            const points = [];
-            let sec = 0;
-
-            const startLat = 45.4654;
-            const startLon = 9.1859;
-
-            // Tratto 1: ~26 km verso ovest (24 minuti)
-            for (let i = 0; i <= 120; i++) {
-                const frac = i / 120;
-                points.push({
-                    lat: startLat - frac * 0.042,
-                    lon: startLon - frac * 0.305,
-                    timeMs: baseTime + sec * 1000
-                });
-                sec += 12;
-            }
-
-            const stop1Anchor = points[points.length - 1];
-
-            // Sosta 1: 6 minuti (360 s)
-            for (let s = 1; s <= 30; s++) {
-                sec += 12;
-                points.push({
-                    lat: stop1Anchor.lat + Math.sin(s * 0.5) * 0.000025,
-                    lon: stop1Anchor.lon + Math.cos(s * 0.5) * 0.000025,
-                    timeMs: baseTime + sec * 1000
-                });
-            }
-
-            // Tratto 2: ~24 km verso sud-ovest fino a circa 50 km totali (22 minuti)
-            for (let j = 1; j <= 110; j++) {
-                const frac = j / 110;
-                points.push({
-                    lat: stop1Anchor.lat - frac * 0.075,
-                    lon: stop1Anchor.lon - frac * 0.25,
-                    timeMs: baseTime + sec * 1000
-                });
-                sec += 12;
-            }
-
-            const stop2Anchor = points[points.length - 1];
-
-            // Sosta 2: 5 minuti (300 s)
-            for (let k = 1; k <= 25; k++) {
-                sec += 12;
-                points.push({
-                    lat: stop2Anchor.lat + Math.cos(k * 0.4) * 0.00002,
-                    lon: stop2Anchor.lon + Math.sin(k * 0.4) * 0.00002,
-                    timeMs: baseTime + sec * 1000
-                });
-            }
-
-            state.trackName = 'Esempio Camper (~50 km · 2 soste)';
-            state.rawPoints = points;
-            ui.trackNameBadge.textContent = state.trackName;
-            runAnalysis();
-            showToast('Traccia di esempio (~50 km) caricata');
-        }
-
-        /**
-         * Carica una traccia di esempio su 2 giorni (~55 km totali) con soste >= 4 min e step ogni 20 km
-         */
-        function loadSampleTrack() {
-            const now = new Date();
-            const day1Start = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1, 9, 15, 0).getTime();
-            const day2Start = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 10, 0, 0).getTime();
-
-            const points = [];
-            let sec = 0;
-
-            // Giorno 1: ~28 km verso ovest con una sosta di 6 minuti
-            const d1Lat = 45.4654;
-            const d1Lon = 9.1859;
-            for (let i = 0; i <= 110; i++) {
-                const frac = i / 110;
-                points.push({
-                    lat: d1Lat - frac * 0.035,
-                    lon: d1Lon - frac * 0.32,
-                    timeMs: day1Start + sec * 1000
-                });
-                sec += 12;
-            }
-            const stop1Pt = points[points.length - 1];
-            for (let s = 1; s <= 30; s++) {
-                sec += 12;
-                points.push({
-                    lat: stop1Pt.lat + Math.sin(s * 0.5) * 0.00002,
-                    lon: stop1Pt.lon + Math.cos(s * 0.5) * 0.00002,
-                    timeMs: day1Start + sec * 1000
-                });
-            }
-
-            // Giorno 2: ~27 km verso sud-ovest con una sosta di 5 minuti
-            sec = 0;
-            const d2Lat = stop1Pt.lat - 0.008;
-            const d2Lon = stop1Pt.lon - 0.01;
-            for (let j = 0; j <= 105; j++) {
-                const frac = j / 105;
-                points.push({
-                    lat: d2Lat - frac * 0.09,
-                    lon: d2Lon - frac * 0.27,
-                    timeMs: day2Start + sec * 1000
-                });
-                sec += 12;
-            }
-            const stop2Pt = points[points.length - 1];
-            for (let k = 1; k <= 25; k++) {
-                sec += 12;
-                points.push({
-                    lat: stop2Pt.lat + Math.cos(k * 0.4) * 0.00002,
-                    lon: stop2Pt.lon + Math.sin(k * 0.4) * 0.00002,
-                    timeMs: day2Start + sec * 1000
-                });
-            }
-
-            state.trackName = 'Esempio 2 Giorni (~55 km)';
-            state.rawPoints = points;
-            if (!ui.tripTitleInput.value.trim()) {
-                ui.tripTitleInput.value = 'Viaggio Camper 2 Giorni (Esempio)';
-            }
-            ui.trackNameBadge.textContent = state.trackName;
-            runAnalysis();
-            showToast('Traccia di esempio su 2 giorni caricata');
-        }
-
-        /**
-         * Legge uno o più file locali caricati dall'utente e unisce tutti i punti
-         */
-        function handleFiles(fileList) {
-            const files = Array.from(fileList || []).filter(Boolean);
-            if (!files.length) return;
-
-            Promise.all(files.map(file => new Promise((resolve) => {
-                const reader = new FileReader();
-                reader.onload = (ev) => {
-                    try {
-                        const parsed = parseTrackFile(String(ev.target.result || ''), file.name);
-                        resolve({ ok: true, fileName: file.name, parsed });
-                    } catch (err) {
-                        console.error('Errore parsing file:', file.name, err);
-                        resolve({ ok: false, fileName: file.name });
-                    }
-                };
-                reader.onerror = () => resolve({ ok: false, fileName: file.name });
-                reader.readAsText(file);
-            }))).then(results => {
-                const valid = results.filter(r => r.ok && r.parsed && Array.isArray(r.parsed.points) && r.parsed.points.length > 0);
-                if (!valid.length) {
-                    showToast('Nessun punto GPS valido trovato nei file selezionati');
-                    return;
-                }
-
-                const mergedPoints = [];
-                const names = [];
-                valid.forEach(item => {
-                    names.push(item.parsed.name || item.fileName);
-                    item.parsed.points.forEach(pt => mergedPoints.push(pt));
-                });
-
-                if (mergedPoints.length < 2) {
-                    showToast('Servono almeno 2 punti GPS per analizzare il percorso');
-                    return;
-                }
-
-                state.rawPoints = mergedPoints;
-                state.trackName = names.length === 1 ? names[0] : `${names.length} tracce caricate`;
-                if (!ui.tripTitleInput.value.trim()) {
-                    ui.tripTitleInput.value = state.trackName;
-                }
-                ui.trackNameBadge.textContent = state.trackName;
-                runAnalysis();
-                showToast(`Caricate ${valid.length} ${valid.length === 1 ? 'traccia' : 'tracce'} (${mergedPoints.length} punti)`);
-            });
-        }
-
-        // Event listener principali
         ui.fileInput.addEventListener('change', (e) => {
-            const files = e.target.files;
-            handleFiles(files);
+            if (e.target.files && e.target.files.length > 0) {
+                handleFiles(e.target.files);
+            }
             e.target.value = '';
         });
 
-        ['dragenter', 'dragover'].forEach(evtName => {
-            ui.dropCard.addEventListener(evtName, (e) => {
+        ['dragenter', 'dragover'].forEach(evt => {
+            ui.dropCard.addEventListener(evt, (e) => {
                 e.preventDefault();
                 e.stopPropagation();
                 ui.dropCard.classList.add('dropzone-active');
             });
         });
 
-        ['dragleave', 'drop'].forEach(evtName => {
-            ui.dropCard.addEventListener(evtName, (e) => {
+        ['dragleave', 'drop'].forEach(evt => {
+            ui.dropCard.addEventListener(evt, (e) => {
                 e.preventDefault();
                 e.stopPropagation();
                 ui.dropCard.classList.remove('dropzone-active');
@@ -2026,61 +2254,46 @@
         });
 
         ui.dropCard.addEventListener('drop', (e) => {
-            const files = e.dataTransfer && e.dataTransfer.files;
-            if (files && files.length > 0) {
-                handleFiles(files);
+            if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length > 0) {
+                handleFiles(e.dataTransfer.files);
             }
         });
 
-        ui.tripTitleInput.addEventListener('input', (e) => {
-            state.tripTitle = e.target.value;
-        });
+        ui.btnSample.addEventListener('click', loadSampleTwoDays);
+        ui.btnClear.addEventListener('click', clearAllTracks);
 
         ui.dayFilterSelect.addEventListener('change', (e) => {
-            state.selectedDay = e.target.value;
+            state.selectedDayKey = e.target.value;
             updateUI();
             renderMap();
         });
 
-        ui.btnResolvePlaces.addEventListener('click', resolveAllPlaces);
-
-        ui.btnSample.addEventListener('click', loadSampleTrack);
-
         ui.btnReanalyze.addEventListener('click', () => {
             if (!state.rawPoints.length) {
-                showToast('Carica prima una traccia');
+                showToast('Carica prima almeno una traccia');
                 return;
             }
             runAnalysis();
-            showToast('Analisi aggiornata');
+            showToast('Parametri applicati e ricalcolati');
         });
 
-        [ui.paramStopMin, ui.paramStopRadius, ui.paramJitterMin, ui.paramStepKm].forEach(input => {
-            input.addEventListener('input', () => {
-                if (state.rawPoints.length > 0) runAnalysis();
-            });
-            input.addEventListener('change', () => {
+        [ui.paramStopMin, ui.paramStopRadius, ui.paramStepKm].forEach(inp => {
+            inp.addEventListener('change', () => {
                 if (state.rawPoints.length > 0) runAnalysis();
             });
         });
 
         ui.mapStyleSelect.addEventListener('change', (e) => {
-            tileSuccesses = 0;
             applyTileProvider(e.target.value, false);
         });
 
         ui.btnRetryTiles.addEventListener('click', () => {
             tileSuccesses = 0;
-            const target = currentProviderKey === 'localCanvas' ? 'esriStreet' : currentProviderKey;
-            applyTileProvider(target, true);
+            applyTileProvider('esriStreet', true);
             showToast('Nuovo tentativo di caricamento tessere...');
         });
 
-        ui.btnFitMap.addEventListener('click', fitMapToTrack);
-        ui.btnExportPdf.addEventListener('click', exportPdfDiary);
-        ui.btnExportDoc.addEventListener('click', exportWordDiary);
-        ui.btnExportCsv.addEventListener('click', () => exportData('csv'));
-        ui.btnExportJson.addEventListener('click', () => exportData('json'));
+        ui.btnFitMap.addEventListener('click', fitMapToVisible);
 
         ui.filterButtons.forEach(btn => {
             btn.addEventListener('click', () => {
@@ -2093,6 +2306,11 @@
                 renderEventsList();
             });
         });
+
+        ui.btnExportPdf.addEventListener('click', exportToPdf);
+        ui.btnExportDoc.addEventListener('click', exportToWordDoc);
+        ui.btnExportCsv.addEventListener('click', () => exportCsvOrJson('csv'));
+        ui.btnExportJson.addEventListener('click', () => exportCsvOrJson('json'));
 
         window.addEventListener('DOMContentLoaded', () => {
             initMap();
