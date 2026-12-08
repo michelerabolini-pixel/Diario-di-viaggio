@@ -319,7 +319,7 @@
                             Esporta Diario PDF
                         </button>
                         <button id="btn-export-doc" type="button" disabled class="disabled:opacity-40 disabled:cursor-not-allowed py-2 px-3 rounded-xl bg-indigo-500/20 hover:bg-indigo-500/30 border border-indigo-500/40 text-xs font-bold text-indigo-200 transition">
-                            Esporta Diario Word (.doc)
+                            Esporta Diario Word (.docx)
                         </button>
                         <button id="btn-export-csv" type="button" disabled class="disabled:opacity-40 disabled:cursor-not-allowed py-2 px-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold text-emerald-300 transition">
                             CSV
@@ -372,6 +372,9 @@
 
     <!-- Leaflet JS via CDN -->
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+
+    <!-- JSZip via CDN per generazione del file Word (.docx) -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js" crossorigin="anonymous"></script>
 
     <!-- jsPDF via CDN per generazione PDF diretta -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js" crossorigin=""></script>
@@ -1816,7 +1819,7 @@
 
         /**
          * =========================================================================
-         * ESPORTAZIONE COMPLETA: PDF, WORD (.doc), CSV, JSON
+         * ESPORTAZIONE COMPLETA: PDF, WORD (.docx), CSV, JSON
          * =========================================================================
          */
         function getTripTitle() {
@@ -1842,92 +1845,179 @@
                 .replace(/^-+|-+$/g, '') || 'diario-viaggio';
         }
 
-        function exportToWordDoc() {
-            const title = getTripTitle();
-            const totalStops = state.events.filter(e => e.type === 'stop').length;
-            const totalStopSec = state.events.filter(e => e.type === 'stop').reduce((s, e) => s + (e.durationSec || 0), 0);
+        // Testo sicuro per XML (rimuove i caratteri di controllo non ammessi)
+        function escapeXml(str) {
+            return String(str ?? '')
+                .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F￾￿]/g, '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;');
+        }
 
-            let daysHtml = '';
+        // Porzione di testo; gli "a capo" diventano interruzioni di riga
+        function docxRun(text, { bold = false, color = null, size = null } = {}) {
+            const props = (bold ? '<w:b/>' : '')
+                + (color ? `<w:color w:val="${color}"/>` : '')
+                + (size ? `<w:sz w:val="${size * 2}"/>` : '');
+            const content = String(text ?? '')
+                .split(/\r?\n/)
+                .map(line => `<w:t xml:space="preserve">${escapeXml(line)}</w:t>`)
+                .join('<w:br/>');
+            return `<w:r>${props ? `<w:rPr>${props}</w:rPr>` : ''}${content}</w:r>`;
+        }
+
+        function docxParagraph(runs, style = null) {
+            return `<w:p>${style ? `<w:pPr><w:pStyle w:val="${style}"/></w:pPr>` : ''}${runs}</w:p>`;
+        }
+
+        // Tabella: widths in twip (1440 = 1 pollice); ogni cella è un elenco di paragrafi
+        function docxTable(widths, rows, { header = false } = {}) {
+            const border = side => `<w:${side} w:val="single" w:sz="4" w:space="0" w:color="CBD5E1"/>`;
+            const margin = (side, w) => `<w:${side} w:w="${w}" w:type="dxa"/>`;
+            const grid = widths.map(w => `<w:gridCol w:w="${w}"/>`).join('');
+            const body = rows.map((cells, r) => {
+                const isHeader = header && r === 0;
+                const tcs = cells.map((content, c) => {
+                    const span = cells.length === 1 ? widths.length : 1;
+                    const width = span > 1 ? widths.reduce((a, b) => a + b, 0) : widths[c];
+                    return `<w:tc><w:tcPr><w:tcW w:w="${width}" w:type="dxa"/>`
+                        + (span > 1 ? `<w:gridSpan w:val="${span}"/>` : '')
+                        + (isHeader ? '<w:shd w:val="clear" w:color="auto" w:fill="E2E8F0"/>' : '')
+                        + `</w:tcPr>${content}</w:tc>`;
+                }).join('');
+                return `<w:tr><w:trPr><w:cantSplit/>${isHeader ? '<w:tblHeader/>' : ''}</w:trPr>${tcs}</w:tr>`;
+            }).join('');
+
+            return `<w:tbl><w:tblPr><w:tblW w:w="${widths.reduce((a, b) => a + b, 0)}" w:type="dxa"/>`
+                + `<w:tblBorders>${['top', 'left', 'bottom', 'right', 'insideH', 'insideV'].map(border).join('')}</w:tblBorders>`
+                + '<w:tblLayout w:type="fixed"/>'
+                + `<w:tblCellMar>${margin('top', 60)}${margin('left', 100)}${margin('bottom', 60)}${margin('right', 100)}</w:tblCellMar>`
+                + `</w:tblPr><w:tblGrid>${grid}</w:tblGrid>${body}</w:tbl>`;
+        }
+
+        // Impacchetta il corpo del documento in un vero file .docx (archivio ZIP + XML)
+        function buildDocxBlob(bodyXml) {
+            const xmlHead = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
+            const W = 'xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"';
+            const REL = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships';
+            const PKG = 'http://schemas.openxmlformats.org/package/2006';
+            const MIME = 'application/vnd.openxmlformats-officedocument.wordprocessingml';
+
+            const style = (id, name, pPr, rPr) =>
+                `<w:style w:type="paragraph" w:styleId="${id}"><w:name w:val="${name}"/>`
+                + (id === 'Normal' ? '' : '<w:basedOn w:val="Normal"/><w:next w:val="Normal"/>')
+                + `<w:qFormat/><w:pPr>${pPr}</w:pPr><w:rPr>${rPr}</w:rPr></w:style>`;
+
+            const styles = `${xmlHead}<w:styles ${W}>`
+                + '<w:docDefaults><w:rPrDefault><w:rPr>'
+                + '<w:rFonts w:ascii="Arial" w:hAnsi="Arial" w:eastAsia="Arial" w:cs="Arial"/>'
+                + '<w:color w:val="1E293B"/><w:sz w:val="20"/><w:lang w:val="it-IT"/>'
+                + '</w:rPr></w:rPrDefault><w:pPrDefault/></w:docDefaults>'
+                + style('Normal', 'Normal', '<w:spacing w:after="80"/>', '')
+                + style('Title', 'Title', '<w:spacing w:after="80"/>', '<w:b/><w:color w:val="0F172A"/><w:sz w:val="40"/>')
+                + style('Heading1', 'heading 1',
+                    '<w:keepNext/><w:pBdr><w:bottom w:val="single" w:sz="12" w:space="3" w:color="0284C7"/></w:pBdr>'
+                    + '<w:spacing w:before="360" w:after="140"/><w:outlineLvl w:val="0"/>',
+                    '<w:b/><w:color w:val="0F172A"/><w:sz w:val="28"/>')
+                + style('Cella', 'Cella', '<w:spacing w:after="0"/>', '<w:sz w:val="17"/>')
+                + '</w:styles>';
+
+            const documentXml = `${xmlHead}<w:document ${W}><w:body>${bodyXml}`
+                + '<w:sectPr><w:pgSz w:w="11906" w:h="16838"/>'
+                + '<w:pgMar w:top="1134" w:right="1134" w:bottom="1134" w:left="1134" w:header="567" w:footer="567" w:gutter="0"/>'
+                + '</w:sectPr></w:body></w:document>';
+
+            const zip = new JSZip();
+            const add = (name, content) => zip.file(name, content, { createFolders: false });
+            add('[Content_Types].xml', `${xmlHead}<Types xmlns="${PKG}/content-types">`
+                + '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>'
+                + '<Default Extension="xml" ContentType="application/xml"/>'
+                + `<Override PartName="/word/document.xml" ContentType="${MIME}.document.main+xml"/>`
+                + `<Override PartName="/word/styles.xml" ContentType="${MIME}.styles+xml"/>`
+                + '</Types>');
+            add('_rels/.rels', `${xmlHead}<Relationships xmlns="${PKG}/relationships">`
+                + `<Relationship Id="rId1" Type="${REL}/officeDocument" Target="word/document.xml"/></Relationships>`);
+            add('word/_rels/document.xml.rels', `${xmlHead}<Relationships xmlns="${PKG}/relationships">`
+                + `<Relationship Id="rId1" Type="${REL}/styles" Target="styles.xml"/></Relationships>`);
+            add('word/document.xml', documentXml);
+            add('word/styles.xml', styles);
+
+            return zip.generateAsync({ type: 'blob', mimeType: `${MIME}.document`, compression: 'DEFLATE' });
+        }
+
+        async function exportToWordDoc() {
+            if (!window.JSZip) {
+                showToast('Libreria per Word non caricata: controlla la connessione e ricarica la pagina');
+                return;
+            }
+
+            const title = getTripTitle();
+            const stops = state.events.filter(e => e.type === 'stop');
+            const totalStopSec = stops.reduce((s, e) => s + (e.durationSec || 0), 0);
+            const km = value => `${value.toFixed(1).replace('.', ',')} km`;
+            const cell = (text, opts) => docxParagraph(docxRun(text, opts), 'Cella');
+            const labelled = (label, value) => docxRun(`${label}: `, { bold: true }) + docxRun(value);
+
+            let body = docxParagraph(docxRun(title), 'Title');
+            body += docxParagraph(docxRun(
+                `Generato il ${new Date().toLocaleDateString('it-IT')} · Tracce: ${state.sourceNames.join(', ')}`,
+                { color: '64748B', size: 9 }
+            ));
+            body += docxTable([2409, 2409, 2410, 2410], [[
+                cell(`Distanza totale: ${km(state.totalDistanceKm)}`),
+                cell(`Durata totale: ${formatDuration(state.totalDurationSec)}`),
+                cell(`Soste: ${stops.length} (${formatDuration(totalStopSec)})`),
+                cell(`Giorni: ${state.days.length}`)
+            ]]);
+
+            const widths = [900, 2300, 1900, 3438, 1100];
+
             state.days.forEach(day => {
                 const startLoc = day.startPt ? getLocationDisplay(day.startPt.lat, day.startPt.lon).text : 'n/d';
                 const endLoc = day.endPt ? getLocationDisplay(day.endPt.lat, day.endPt.lon).text : 'n/d';
                 const note = (state.dayNotes[day.dayKey] || '').trim();
 
-                const rowsHtml = day.events.length === 0
-                    ? `<tr><td colspan="5" style="padding:8px;color:#64748b;">Nessuna sosta rilevante o step chilometrico in questa giornata.</td></tr>`
-                    : day.events.map(ev => {
-                        const loc = getLocationDisplay(ev.lat, ev.lon).text;
-                        const tipoLabel = ev.type === 'stop' ? 'Sosta' : 'Step km';
-                        const orario = ev.type === 'stop'
-                            ? `${formatTimeOnly(ev.startMs)} - ${formatTimeOnly(ev.endMs)} (${formatDuration(ev.durationSec)})`
-                            : formatTimeOnly(ev.startMs);
-                        return `
-                            <tr>
-                                <td style="border:1px solid #cbd5e1;padding:6px 8px;font-weight:bold;">${escapeHtml(tipoLabel)}</td>
-                                <td style="border:1px solid #cbd5e1;padding:6px 8px;">${escapeHtml(ev.title)}</td>
-                                <td style="border:1px solid #cbd5e1;padding:6px 8px;">${escapeHtml(orario)}</td>
-                                <td style="border:1px solid #cbd5e1;padding:6px 8px;">${escapeHtml(loc)}<br><span style="font-size:10px;color:#64748b;">${ev.lat.toFixed(5)}, ${ev.lon.toFixed(5)}</span></td>
-                                <td style="border:1px solid #cbd5e1;padding:6px 8px;text-align:right;">${ev.km.toFixed(1).replace('.', ',')} km</td>
-                            </tr>
-                        `;
-                    }).join('');
+                body += docxParagraph(docxRun(`${day.label} — ${km(day.distanceKm)}`), 'Heading1');
+                body += docxParagraph(labelled('Partenza', `${day.startPt ? formatTimeOnly(day.startPt.timeMs) : '--:--'} (${startLoc})`));
+                body += docxParagraph(labelled('Arrivo', `${day.endPt ? formatTimeOnly(day.endPt.timeMs) : '--:--'} (${endLoc})`));
+                body += docxParagraph(labelled('Durata', formatDuration(day.durationSec)));
+                if (note) {
+                    body += docxParagraph(labelled('Note del giorno', note));
+                }
 
-                daysHtml += `
-                    <div style="margin-top:22px;page-break-inside:avoid;">
-                        <h2 style="color:#0f172a;border-bottom:2px solid #0284c7;padding-bottom:4px;margin-bottom:8px;font-size:16px;">
-                            ${escapeHtml(day.label)} — ${day.distanceKm.toFixed(1).replace('.', ',')} km
-                        </h2>
-                        <p style="margin:4px 0 8px 0;font-size:12px;color:#334155;">
-                            <strong>Partenza:</strong> ${day.startPt ? formatTimeOnly(day.startPt.timeMs) : '--:--'} (${escapeHtml(startLoc)}) &nbsp;|&nbsp;
-                            <strong>Arrivo:</strong> ${day.endPt ? formatTimeOnly(day.endPt.timeMs) : '--:--'} (${escapeHtml(endLoc)}) &nbsp;|&nbsp;
-                            <strong>Durata:</strong> ${formatDuration(day.durationSec)}
-                        </p>
-                        ${note ? `<div style="background:#f1f5f9;border-left:4px solid #0284c7;padding:8px 10px;margin-bottom:10px;font-size:12px;"><strong>Note del giorno:</strong> ${escapeHtml(note).replace(/\n/g, '<br>')}</div>` : ''}
-                        <table style="width:100%;border-collapse:collapse;font-size:12px;">
-                            <thead>
-                                <tr style="background:#e2e8f0;">
-                                    <th style="border:1px solid #cbd5e1;padding:6px 8px;text-align:left;">Tipo</th>
-                                    <th style="border:1px solid #cbd5e1;padding:6px 8px;text-align:left;">Evento</th>
-                                    <th style="border:1px solid #cbd5e1;padding:6px 8px;text-align:left;">Orario / Durata</th>
-                                    <th style="border:1px solid #cbd5e1;padding:6px 8px;text-align:left;">Località / Coordinate</th>
-                                    <th style="border:1px solid #cbd5e1;padding:6px 8px;text-align:right;">Km</th>
-                                </tr>
-                            </thead>
-                            <tbody>${rowsHtml}</tbody>
-                        </table>
-                    </div>
-                `;
+                const rows = [['Tipo', 'Evento', 'Orario / Durata', 'Località / Coordinate', 'Km']
+                    .map(label => cell(label, { bold: true }))];
+
+                day.events.forEach(ev => {
+                    const orario = ev.type === 'stop'
+                        ? `${formatTimeOnly(ev.startMs)} - ${formatTimeOnly(ev.endMs)} (${formatDuration(ev.durationSec)})`
+                        : formatTimeOnly(ev.startMs);
+                    rows.push([
+                        cell(ev.type === 'stop' ? 'Sosta' : 'Step km', { bold: true }),
+                        cell(ev.title),
+                        cell(orario),
+                        cell(getLocationDisplay(ev.lat, ev.lon).text)
+                            + cell(`${ev.lat.toFixed(5)}, ${ev.lon.toFixed(5)}`, { color: '64748B', size: 7 }),
+                        cell(km(ev.km))
+                    ]);
+                });
+
+                if (day.events.length === 0) {
+                    rows.push([cell('Nessuna sosta rilevante o step chilometrico in questa giornata.', { color: '64748B' })]);
+                }
+
+                body += docxTable(widths, rows, { header: true });
             });
 
-            const docContent = `
-                <html xmlns:o="urn:schemas-microsoft-com:office:office"
-                      xmlns:w="urn:schemas-microsoft-com:office:word"
-                      xmlns="http://www.w3.org/TR/REC-html40">
-                <head>
-                    <meta charset="utf-8">
-                    <title>${escapeHtml(title)}</title>
-                </head>
-                <body style="font-family:Arial,Helvetica,sans-serif;color:#1e293b;line-height:1.45;">
-                    <h1 style="color:#0f172a;margin-bottom:4px;">${escapeHtml(title)}</h1>
-                    <p style="color:#64748b;font-size:12px;margin-top:0;">
-                        Generato il ${new Date().toLocaleDateString('it-IT')} · Tracce: ${escapeHtml(state.sourceNames.join(', '))}
-                    </p>
-                    <table style="width:100%;border-collapse:collapse;margin:14px 0;background:#f8fafc;">
-                        <tr>
-                            <td style="border:1px solid #cbd5e1;padding:8px;"><strong>Distanza Totale:</strong> ${state.totalDistanceKm.toFixed(1).replace('.', ',')} km</td>
-                            <td style="border:1px solid #cbd5e1;padding:8px;"><strong>Durata Totale:</strong> ${formatDuration(state.totalDurationSec)}</td>
-                            <td style="border:1px solid #cbd5e1;padding:8px;"><strong>Soste:</strong> ${totalStops} (${formatDuration(totalStopSec)})</td>
-                            <td style="border:1px solid #cbd5e1;padding:8px;"><strong>Giorni:</strong> ${state.days.length}</td>
-                        </tr>
-                    </table>
-                    ${daysHtml}
-                </body>
-                </html>
-            `;
-
-            const blob = new Blob(['\ufeff', docContent], { type: 'application/msword;charset=utf-8' });
-            triggerDownload(blob, `${sanitizeSlug(title)}.doc`);
-            showToast('Diario Word (.doc) scaricato');
+            try {
+                const blob = await buildDocxBlob(body);
+                triggerDownload(blob, `${sanitizeSlug(title)}.docx`);
+                showToast('Diario Word (.docx) scaricato');
+            } catch (err) {
+                console.error('Errore esportazione Word:', err);
+                showToast('Errore durante la creazione del file Word');
+            }
         }
 
         function exportToPdf() {
