@@ -1760,12 +1760,176 @@
             return `<w:r>${props ? `<w:rPr>${props}</w:rPr>` : ''}${content}</w:r>`;
         }
 
-        function docxParagraph(runs, style = null) {
-            return `<w:p>${style ? `<w:pPr><w:pStyle w:val="${style}"/></w:pPr>` : ''}${runs}</w:p>`;
+        function docxParagraph(runs, style = null, extraPPr = '') {
+            const pPr = (style ? `<w:pStyle w:val="${style}"/>` : '') + extraPPr;
+            return `<w:p>${pPr ? `<w:pPr>${pPr}</w:pPr>` : ''}${runs}</w:p>`;
+        }
+
+        // Immagine PNG a larghezza piena (rId2 -> word/media/mappa.png)
+        function docxImage(cx, cy, descr) {
+            return '<w:p><w:pPr><w:spacing w:before="240" w:after="120"/><w:jc w:val="center"/></w:pPr><w:r><w:drawing>'
+                + `<wp:inline distT="0" distB="0" distL="0" distR="0"><wp:extent cx="${cx}" cy="${cy}"/>`
+                + `<wp:docPr id="1" name="Mappa del percorso" descr="${escapeXml(descr)}"/>`
+                + '<a:graphic xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main">'
+                + '<a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture">'
+                + '<pic:pic xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture">'
+                + '<pic:nvPicPr><pic:cNvPr id="0" name="mappa.png"/><pic:cNvPicPr/></pic:nvPicPr>'
+                + '<pic:blipFill><a:blip r:embed="rId2"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill>'
+                + `<pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${cx}" cy="${cy}"/></a:xfrm>`
+                + '<a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr>'
+                + '</pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r></w:p>';
+        }
+
+        // Disegna su canvas l'intero percorso: sfondo con tessere OpenStreetMap se raggiungibili,
+        // altrimenti sfondo semplice. Restituisce i byte del PNG (o null se non ci sono dati).
+        async function renderRouteMapPng(width = 1200, height = 720) {
+            const pts = state.days.flatMap(d => d.points);
+            if (pts.length === 0) return null;
+
+            const canvas = document.createElement('canvas');
+            canvas.width = width;
+            canvas.height = height;
+            const ctx = canvas.getContext('2d');
+            const pad = 70;
+            const clampLat = lat => Math.max(-85, Math.min(85, lat));
+            const project = (lat, lon, z) => {
+                const size = 256 * Math.pow(2, z);
+                const sin = Math.sin(clampLat(lat) * Math.PI / 180);
+                return {
+                    x: (lon + 180) / 360 * size,
+                    y: (0.5 - Math.log((1 + sin) / (1 - sin)) / (4 * Math.PI)) * size
+                };
+            };
+
+            let minLat = Infinity, maxLat = -Infinity, minLon = Infinity, maxLon = -Infinity;
+            pts.forEach(p => {
+                minLat = Math.min(minLat, p.lat); maxLat = Math.max(maxLat, p.lat);
+                minLon = Math.min(minLon, p.lon); maxLon = Math.max(maxLon, p.lon);
+            });
+
+            // Zoom più alto che contiene tutto il percorso
+            let zoom = 16;
+            while (zoom > 1) {
+                const a = project(maxLat, minLon, zoom);
+                const b = project(minLat, maxLon, zoom);
+                if (b.x - a.x <= width - pad * 2 && b.y - a.y <= height - pad * 2) break;
+                zoom--;
+            }
+            const tl = project(maxLat, minLon, zoom);
+            const br = project(minLat, maxLon, zoom);
+            const x0 = (tl.x + br.x) / 2 - width / 2;
+            const y0 = (tl.y + br.y) / 2 - height / 2;
+            const toXY = (lat, lon) => {
+                const q = project(lat, lon, zoom);
+                return { x: q.x - x0, y: q.y - y0 };
+            };
+
+            ctx.fillStyle = '#e8eef4';
+            ctx.fillRect(0, 0, width, height);
+
+            // Tessere di sfondo (se una non si carica, resta lo sfondo)
+            const n = Math.pow(2, zoom);
+            const loadTile = (tx, ty) => new Promise(resolve => {
+                const img = new Image();
+                img.crossOrigin = 'anonymous';
+                const timer = setTimeout(() => resolve(null), 8000);
+                img.onload = () => { clearTimeout(timer); resolve(img); };
+                img.onerror = () => { clearTimeout(timer); resolve(null); };
+                img.src = `https://tile.openstreetmap.org/${zoom}/${((tx % n) + n) % n}/${ty}.png`;
+            });
+            const jobs = [];
+            for (let tx = Math.floor(x0 / 256); tx <= Math.floor((x0 + width) / 256); tx++) {
+                for (let ty = Math.floor(y0 / 256); ty <= Math.floor((y0 + height) / 256); ty++) {
+                    if (ty < 0 || ty >= n) continue;
+                    jobs.push(loadTile(tx, ty).then(img => ({ img, tx, ty })));
+                }
+            }
+            const tiles = await Promise.all(jobs);
+            let tilesDrawn = 0;
+            tiles.forEach(({ img, tx, ty }) => {
+                if (!img) return;
+                ctx.drawImage(img, tx * 256 - x0, ty * 256 - y0, 256, 256);
+                tilesDrawn++;
+            });
+
+            if (tilesDrawn === 0) {
+                ctx.strokeStyle = 'rgba(100, 116, 139, 0.18)';
+                ctx.lineWidth = 1;
+                for (let x = 60; x < width; x += 60) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, height); ctx.stroke(); }
+                for (let y = 60; y < height; y += 60) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(width, y); ctx.stroke(); }
+            }
+
+            // Percorso: un colore per giorno, con bordo bianco per staccare dalla mappa
+            ctx.lineJoin = 'round';
+            ctx.lineCap = 'round';
+            [['#ffffff', 10], [null, 5.5]].forEach(([fixed, lw]) => {
+                state.days.forEach(day => {
+                    if (day.points.length < 2) return;
+                    ctx.strokeStyle = fixed || day.color;
+                    ctx.lineWidth = lw;
+                    ctx.beginPath();
+                    day.points.forEach((p, i) => {
+                        const q = toXY(p.lat, p.lon);
+                        if (i === 0) ctx.moveTo(q.x, q.y); else ctx.lineTo(q.x, q.y);
+                    });
+                    ctx.stroke();
+                });
+            });
+
+            const badge = (lat, lon, fill, text) => {
+                const { x, y } = toXY(lat, lon);
+                ctx.beginPath();
+                ctx.arc(x, y, 15, 0, Math.PI * 2);
+                ctx.fillStyle = fill;
+                ctx.fill();
+                ctx.lineWidth = 3;
+                ctx.strokeStyle = '#ffffff';
+                ctx.stroke();
+                ctx.fillStyle = '#0f172a';
+                ctx.font = 'bold 16px Arial, sans-serif';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText(text, x, y + 1);
+            };
+            state.events.forEach(ev => badge(ev.lat, ev.lon, '#f59e0b', 'S'));
+            badge(pts[0].lat, pts[0].lon, '#10b981', 'A');
+            if (pts.length > 1) badge(pts[pts.length - 1].lat, pts[pts.length - 1].lon, '#f43f5e', 'B');
+
+            // Legenda dei giorni
+            if (state.days.length > 1) {
+                const rowH = 26;
+                const boxH = state.days.length * rowH + 14;
+                ctx.fillStyle = 'rgba(255, 255, 255, 0.92)';
+                ctx.fillRect(14, 14, 150, boxH);
+                ctx.textAlign = 'left';
+                ctx.font = '15px Arial, sans-serif';
+                state.days.slice(0, 12).forEach((day, i) => {
+                    const y = 14 + 7 + i * rowH + rowH / 2;
+                    ctx.fillStyle = day.color;
+                    ctx.fillRect(24, y - 4, 24, 8);
+                    ctx.fillStyle = '#1e293b';
+                    ctx.fillText(`Giorno ${day.dayIndex}`, 58, y);
+                });
+            }
+
+            if (tilesDrawn > 0) {
+                const credit = '© OpenStreetMap contributors';
+                ctx.font = '13px Arial, sans-serif';
+                const w = ctx.measureText(credit).width + 12;
+                ctx.fillStyle = 'rgba(255, 255, 255, 0.85)';
+                ctx.fillRect(width - w, height - 22, w, 22);
+                ctx.fillStyle = '#334155';
+                ctx.textAlign = 'left';
+                ctx.textBaseline = 'middle';
+                ctx.fillText(credit, width - w + 6, height - 10);
+            }
+
+            const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
+            return blob ? new Uint8Array(await blob.arrayBuffer()) : null;
         }
 
         // Tabella: widths in twip (1440 = 1 pollice); ogni cella è un elenco di paragrafi
-        function docxTable(widths, rows, { header = false } = {}) {
+        function docxTable(widths, rows, { header = false, padding = 60 } = {}) {
             const border = side => `<w:${side} w:val="single" w:sz="4" w:space="0" w:color="CBD5E1"/>`;
             const margin = (side, w) => `<w:${side} w:w="${w}" w:type="dxa"/>`;
             const grid = widths.map(w => `<w:gridCol w:w="${w}"/>`).join('');
@@ -1785,12 +1949,12 @@
             return `<w:tbl><w:tblPr><w:tblW w:w="${widths.reduce((a, b) => a + b, 0)}" w:type="dxa"/>`
                 + `<w:tblBorders>${['top', 'left', 'bottom', 'right', 'insideH', 'insideV'].map(border).join('')}</w:tblBorders>`
                 + '<w:tblLayout w:type="fixed"/>'
-                + `<w:tblCellMar>${margin('top', 60)}${margin('left', 100)}${margin('bottom', 60)}${margin('right', 100)}</w:tblCellMar>`
+                + `<w:tblCellMar>${margin('top', padding)}${margin('left', 100)}${margin('bottom', padding)}${margin('right', 100)}</w:tblCellMar>`
                 + `</w:tblPr><w:tblGrid>${grid}</w:tblGrid>${body}</w:tbl>`;
         }
 
         // Impacchetta il corpo del documento in un vero file .docx (archivio ZIP + XML)
-        function buildDocxBlob(bodyXml) {
+        function buildDocxBlob(bodyXml, mapPng = null) {
             const xmlHead = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
             const W = 'xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"';
             const REL = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships';
@@ -1816,23 +1980,27 @@
                 + style('Cella', 'Cella', '<w:spacing w:after="0"/>', '<w:sz w:val="17"/>')
                 + '</w:styles>';
 
-            const documentXml = `${xmlHead}<w:document ${W}><w:body>${bodyXml}`
+            const documentXml = `${xmlHead}<w:document ${W} xmlns:r="${REL}" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing"><w:body>${bodyXml}`
                 + '<w:sectPr><w:pgSz w:w="11906" w:h="16838"/>'
                 + '<w:pgMar w:top="1134" w:right="1134" w:bottom="1134" w:left="1134" w:header="567" w:footer="567" w:gutter="0"/>'
                 + '</w:sectPr></w:body></w:document>';
 
             const zip = new JSZip();
-            const add = (name, content) => zip.file(name, content, { createFolders: false });
+            const add = (name, content, opts = {}) => zip.file(name, content, { createFolders: false, ...opts });
             add('[Content_Types].xml', `${xmlHead}<Types xmlns="${PKG}/content-types">`
                 + '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>'
                 + '<Default Extension="xml" ContentType="application/xml"/>'
+                + '<Default Extension="png" ContentType="image/png"/>'
                 + `<Override PartName="/word/document.xml" ContentType="${MIME}.document.main+xml"/>`
                 + `<Override PartName="/word/styles.xml" ContentType="${MIME}.styles+xml"/>`
                 + '</Types>');
             add('_rels/.rels', `${xmlHead}<Relationships xmlns="${PKG}/relationships">`
                 + `<Relationship Id="rId1" Type="${REL}/officeDocument" Target="word/document.xml"/></Relationships>`);
             add('word/_rels/document.xml.rels', `${xmlHead}<Relationships xmlns="${PKG}/relationships">`
-                + `<Relationship Id="rId1" Type="${REL}/styles" Target="styles.xml"/></Relationships>`);
+                + `<Relationship Id="rId1" Type="${REL}/styles" Target="styles.xml"/>`
+                + (mapPng ? `<Relationship Id="rId2" Type="${REL}/image" Target="media/mappa.png"/>` : '')
+                + '</Relationships>');
+            if (mapPng) add('word/media/mappa.png', mapPng, { binary: true });
             add('word/document.xml', documentXml);
             add('word/styles.xml', styles);
 
@@ -1846,8 +2014,6 @@
             }
 
             const title = getTripTitle();
-            const stops = state.events.filter(e => e.type === 'stop');
-            const totalStopSec = stops.reduce((s, e) => s + (e.durationSec || 0), 0);
             const km = value => `${value.toFixed(1).replace('.', ',')} km`;
             const cell = (text, opts) => docxParagraph(docxRun(text, opts), 'Cella');
             const labelled = (label, value) => docxRun(`${label}: `, { bold: true }) + docxRun(value);
@@ -1857,12 +2023,24 @@
                 `Generato il ${new Date().toLocaleDateString('it-IT')} · Tracce: ${state.sourceNames.join(', ')}`,
                 { color: '64748B', size: 9 }
             ));
-            body += docxTable([2409, 2409, 2410, 2410], [[
-                cell(`Distanza totale: ${km(state.totalDistanceKm)}`),
-                cell(`Durata totale: ${formatDuration(state.totalDurationSec)}`),
-                cell(`Soste: ${stops.length} (${formatDuration(totalStopSec)})`),
-                cell(`Giorni: ${state.days.length}`)
-            ]]);
+            // Riepilogo: tre celle, testo a 14 pt (etichetta sopra, valore in grassetto sotto)
+            const summaryCell = (label, value) =>
+                docxParagraph(docxRun(label, { size: 14 }), 'Cella', '<w:jc w:val="center"/>')
+                + docxParagraph(docxRun(value, { size: 14, bold: true }), 'Cella', '<w:jc w:val="center"/>');
+            body += docxTable([3212, 3213, 3213], [[
+                summaryCell('Distanza totale', km(state.totalDistanceKm)),
+                summaryCell('Durata totale', formatDuration(state.totalDurationSec)),
+                summaryCell('Giorni', String(state.days.length))
+            ]], { padding: 140 });
+
+            // Mappa dell'intero percorso in prima pagina
+            showToast('Preparo la mappa del percorso…');
+            let mapPng = null;
+            try { mapPng = await renderRouteMapPng(1200, 720); } catch (err) { console.error('Mappa non generata:', err); }
+            if (mapPng) {
+                const cx = 6120000;
+                body += docxImage(cx, Math.round(cx * 0.6), 'Mappa con il percorso completo del viaggio');
+            }
 
             const widths = [2100, 1500, 4838, 1200];
 
@@ -1871,7 +2049,8 @@
                 const endLoc = day.endPt ? getLocationDisplay(day.endPt.lat, day.endPt.lon).text : 'n/d';
                 const note = (state.dayNotes[day.dayKey] || '').trim();
 
-                body += docxParagraph(docxRun(`${day.label} — ${km(day.distanceKm)}`), 'Heading1');
+                body += docxParagraph(docxRun(`${day.label} — ${km(day.distanceKm)}`), 'Heading1',
+                    day === state.days[0] ? '<w:pageBreakBefore/>' : '');
                 body += docxParagraph(labelled('Partenza', `${day.startPt ? formatTimeOnly(day.startPt.timeMs) : '--:--'} (${startLoc})`));
                 body += docxParagraph(labelled('Arrivo', `${day.endPt ? formatTimeOnly(day.endPt.timeMs) : '--:--'} (${endLoc})`));
                 body += docxParagraph(labelled('Durata', formatDuration(day.durationSec)));
@@ -1898,7 +2077,7 @@
             });
 
             try {
-                const blob = await buildDocxBlob(body);
+                const blob = await buildDocxBlob(body, mapPng);
                 triggerDownload(blob, `${sanitizeSlug(title)}.docx`);
                 showToast('Diario Word (.docx) scaricato');
             } catch (err) {
